@@ -2,7 +2,8 @@
 
 Plan packets with work still outstanding. See each folder for details.
 
-No implementation packets are currently open.
+- [Grid-Based Models](./2026-12/19-mesh-grid-models/plan.md): proposed `mesh` project
+  backend with the NFC Whale as first model. Waiting for review.
 
 Carried forward as a future candidate rather than as an open packet: the
 OP-204 escalation from a per-request `cadcon` subprocess to a warm worker.
