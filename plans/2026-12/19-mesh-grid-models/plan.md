@@ -1,7 +1,7 @@
 # Plan: Grid-Based Models
 
 Date: 2026-12-19
-Status: Proposed. Waiting for the maintainer's review. Nothing is implemented.
+Status: Approved and implemented on 2026-12-19. See [implementation.md](implementation.md).
 
 ## Why
 

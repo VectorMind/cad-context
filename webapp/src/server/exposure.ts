@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   generatorSchema,
+  type DraftValues,
   type GeneratorInfo,
   type GeneratorSchema,
   type ParameterSpec,
@@ -27,6 +28,7 @@ import {
 export interface GeneratorExposure {
   editable: string[];
   preview?: string;
+  draft?: DraftValues;
 }
 
 interface ExposureFile {
@@ -58,6 +60,7 @@ export function effectiveExposure(
     return {
       editable: generator.exposure.editable,
       preview: generator.exposure.preview ?? undefined,
+      draft: generator.exposure.draft,
     };
   }
   return exposureFor(generator.id);
@@ -78,6 +81,8 @@ export interface ExposedSchema {
   preview: string;
   /** Editable knobs, with their metadata straight from the generator. */
   parameters: ParameterSpec[];
+  /** Values for a quick preview; empty when the generator has no draft. */
+  draft: DraftValues;
   /** Everything else, shown read-only at its default value. */
   fixed: { name: string; value: unknown; unit: string; description: string }[];
 }
@@ -91,10 +96,11 @@ export async function exposedSchema(generatorId: string): Promise<ExposedSchema>
   });
   const editable = new Set(exposure.editable);
   const known = new Set(schema.parameters.map((p) => p.name));
-  for (const name of editable) {
+  const draft = exposure.draft ?? {};
+  for (const name of [...editable, ...Object.keys(draft)]) {
     if (!known.has(name)) {
       throw new Error(
-        `config/exposure.json lists unknown parameter "${name}" for ${generatorId}`,
+        `the exposure lists unknown parameter "${name}" for ${generatorId}`,
       );
     }
   }
@@ -106,6 +112,7 @@ export async function exposedSchema(generatorId: string): Promise<ExposedSchema>
     description: schema.description,
     preview: previewFormat(schema, exposure),
     parameters: schema.parameters.filter((p) => editable.has(p.name)),
+    draft,
     fixed: schema.parameters
       .filter((p) => !editable.has(p.name))
       .map((p) => ({
@@ -122,15 +129,20 @@ export async function exposedSchema(generatorId: string): Promise<ExposedSchema>
  *
  * Rejects unknown or non-exposed names, wrong types and out-of-range values
  * before anything is spawned. Returns only exposed names, so a value that
- * slipped past the panel can never reach the CLI.
+ * slipped past the panel can never reach the CLI. A draft parameter is accepted
+ * only with its declared value.
  */
 export function checkParameters(
-  exposed: ExposedSchema,
+  exposed: Pick<ExposedSchema, 'generator' | 'parameters' | 'draft'>,
   params: Record<string, unknown>,
 ): Record<string, number | string | boolean> {
   const byName = new Map(exposed.parameters.map((p) => [p.name, p]));
   const checked: Record<string, number | string | boolean> = {};
   for (const [name, raw] of Object.entries(params ?? {})) {
+    if (Object.hasOwn(exposed.draft, name) && exposed.draft[name] === raw) {
+      checked[name] = exposed.draft[name]!;
+      continue;
+    }
     const spec = byName.get(name);
     if (!spec) {
       throw new Error(

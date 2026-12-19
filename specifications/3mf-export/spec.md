@@ -2,7 +2,8 @@
 
 Status: implemented, 2026-11-01; acceptance evidence is recorded in
 plans/2026-11/01-native-3mf-export/test.md.
-This extends specifications/exchange-formats/spec.md.
+This extends specifications/exchange-formats/spec.md. Since 2026-12-19 the `mesh`
+backend uses the same writer and checks, see there.
 
 ## Selected design
 

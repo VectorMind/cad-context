@@ -27,3 +27,6 @@ projects:
   reference-parts:
     root: models
     path: reference-parts
+  nfc-whale:
+    root: model-sources
+    path: nfc-reader/whale

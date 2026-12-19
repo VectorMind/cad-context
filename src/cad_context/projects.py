@@ -43,6 +43,8 @@ class Exposure(BaseModel):
 
     editable: list[str] = Field(default_factory=list)
     preview: str | None = None
+    #: Parameter values the web viewer uses until a person asks for the final.
+    draft: dict[str, int | float | str | bool] = Field(default_factory=dict)
 
 
 class GeneratorDeclaration(BaseModel):
@@ -51,7 +53,7 @@ class GeneratorDeclaration(BaseModel):
     id: str
     title: str
     kind: Literal["2d", "3d"]
-    backend: Literal["shapely", "build123d", "openscad"]
+    backend: Literal["shapely", "build123d", "openscad", "mesh"]
     module: str
     params_model: str
     formats: list[str]
@@ -165,8 +167,10 @@ class ProjectManifest(BaseModel):
             for fmt in generator.formats:
                 if FORMAT_KIND.get(fmt) != generator.kind:
                     raise ValueError(f"unsupported {generator.kind} format {fmt!r}")
-                if fmt == "3mf" and generator.backend != "build123d":
-                    raise ValueError("3mf requires the build123d backend")
+                if fmt == "3mf" and generator.backend not in {"build123d", "mesh"}:
+                    raise ValueError("3mf requires the build123d or mesh backend")
+                if generator.backend == "mesh" and fmt in {"step", "scad"}:
+                    raise ValueError(f"the mesh backend cannot export {fmt}")
         return self
 
     @field_validator("name")
@@ -210,6 +214,12 @@ class ProjectManifest(BaseModel):
             PortfolioDeclaration.safe_path(name)
         for generator_id, exposure in self.exposure.items():
             declaration = next(g for g in self.generators if g.id == generator_id)
+            overlap = sorted(set(exposure.draft) & set(exposure.editable))
+            if overlap:
+                raise ValueError(
+                    f"{generator_id}: draft parameters cannot be editable: "
+                    + ", ".join(overlap)
+                )
             if exposure.preview and exposure.preview not in declaration.formats:
                 raise ValueError(
                     f"exposure preview {exposure.preview!r} is not declared by "
@@ -452,6 +462,7 @@ def project_specs() -> tuple[Any, ...]:
                 exposure={
                     "editable": exposure.editable,
                     "preview": exposure.preview,
+                    "draft": exposure.draft,
                 },
                 project_name=manifest.name,
             )

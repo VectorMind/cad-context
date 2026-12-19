@@ -14,6 +14,7 @@ the usual margin. DXF and JSON retain the original CAD coordinates.
 | --- | --- | --- |
 | 2D Shapely | SVG and DXF | JSON coordinate payload when useful |
 | 3D build123d B-rep | STL and GLB | STEP, opt-in single-piece 3MF |
+| 3D mesh project | STL and GLB | Opt-in single-piece 3MF, no STEP |
 | Optional OpenSCAD project | SCAD source | STL and GLB when its binary resolves |
 
 GLB is derived from STL through trimesh. STEP is the lossless B-rep interchange
@@ -34,6 +35,10 @@ were authored; missing normals and wireframe must not erase colours.
 build123d meshes use 0.01 mm linear and 0.1 rad angular tolerance. OpenSCAD
 project generators choose enough facets to remain inside the 1% mesh agreement
 budget.
+
+A `mesh` generator returns its final triangles, so tessellation settings do not
+apply. The exporter refuses anything but one closed, outward-facing
+`trimesh.Trimesh` and writes the triangles unchanged.
 
 ## Round-Trip Measurements
 
@@ -59,6 +64,12 @@ Tessellated, faceted, 2D approximated, or explicitly approximate references use
 native kernel measurement to 1e-6. Meshes must be watertight when they represent
 a closed 3D solid.
 
+A grid model has no formula for its volume. It publishes `volume_grid`, counted on
+the grid points and so independent of the triangles. Verification uses it when
+`volume_analytic` is absent, always with the 1% tolerance. Compare two versions of
+a grid model only at the same spacing: the whale belly changes by 2% between 0.5
+and 0.25 mm.
+
 `cadcon verify <generator>` applies the relevant checks by kind and declared
 formats. A failed required check is an error. An unavailable optional external
 tool produces `degraded` only when every available check passes.
@@ -78,6 +89,10 @@ per artifact. Exactly one mesh and one direct printable build item are required;
 valid unused component resources produced by Mesher are permitted. Multiple
 solids fail; physical pieces use separate generators. No slicer profile or
 new backend is introduced. See `specifications/3mf-export/spec.md`.
+
+For a `mesh` generator the same lib3mf writer receives the triangles directly.
+The package gets the same checks. Coordinates are stored in single precision, as
+in STL.
 
 Independent package and topology validation happens before atomic replacement,
 even when optional measurement reporting is disabled. Invalid geometry raises

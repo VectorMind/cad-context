@@ -34,6 +34,13 @@ generation per generator because paths are fixed.
 No approximate preview replaces a real generator. Latency is represented by a
 busy state.
 
+A project generator may declare `draft` values, such as a coarser grid. The viewer
+then starts at draft quality and offers "final quality". Both run the real
+generator. The label names the quality and the values of the model on display. It
+reads them from the result, because the old model stays visible while a new one is
+built. The server accepts a draft parameter only with its declared value. One
+generation may take up to 15 minutes.
+
 ## Projects And Artifacts
 
 `cadcon web` snapshots one active project for the process lifetime. Registry and

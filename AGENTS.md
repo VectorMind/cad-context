@@ -96,6 +96,7 @@ quiet; long content belongs in results or reports.
 build123d is the single maintained 3D B-rep backend. Shapely owns 2D geometry,
 trimesh owns mesh inspection/GLB bridging, and OpenSCAD remains an optional
 project authoring toolchain for SCAD/Customizer or independent CSG delivery.
+Projects may use the `mesh` backend for free-form grid models (`cad_context.grid`).
 Do not add routine duplicate builders across backends.
 
 Keep shape parameters, derived geometry, and analytic references independent of
@@ -109,7 +110,7 @@ surface without an accepted workbench-level plan.
 ## External Model Projects
 
 New model-specific evidence, specs, plans, code, tests, and durable artifacts
-belong in an external project folder. For supported build123d/Shapely/OpenSCAD
+belong in an external project folder. For supported build123d/Shapely/mesh/OpenSCAD
 projects, working on a model requires no repository edit.
 
 Initialize before selection:

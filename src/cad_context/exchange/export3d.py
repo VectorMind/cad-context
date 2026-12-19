@@ -68,9 +68,23 @@ def write_stl(build_result: Any, path: Path) -> Path:
             render_scad(scad_path, path)
         finally:
             scad_path.unlink(missing_ok=True)
+    elif backend == "mesh":
+        checked_mesh(build_result).export(str(path), file_type="stl")
     else:
         raise BackendUnavailable(f"backend {backend!r} cannot export STL")
     return path
+
+
+def checked_mesh(build_result: Any) -> Any:
+    """The native object of a ``mesh`` generator, refused when it is not one."""
+    import trimesh
+
+    mesh = build_result.native
+    if not isinstance(mesh, trimesh.Trimesh):
+        raise ValueError("a mesh generator must return one trimesh.Trimesh")
+    if not len(mesh.faces) or not mesh.is_watertight or mesh.volume <= 0:
+        raise ValueError("a mesh generator must return a closed, outward-facing mesh")
+    return mesh
 
 
 def write_scad(build_result: Any, path: Path) -> Path:

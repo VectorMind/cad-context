@@ -44,6 +44,8 @@ export interface RegenerationStats {
 export interface RegenerationState {
   artifacts: Record<string, string>;
   metrics: Record<string, unknown>;
+  /** Parameters of the artifact on display, as the generator used them. */
+  params: Record<string, unknown>;
   notes: string[];
   error: string | null;
   busy: boolean;
@@ -57,6 +59,7 @@ export interface RegenerationState {
 export const initialState: RegenerationState = {
   artifacts: {},
   metrics: {},
+  params: {},
   notes: [],
   error: null,
   busy: false,
@@ -160,6 +163,7 @@ export class RegenerationScheduler {
       error: data.error ?? null,
       artifacts: data.artifacts ?? this.state.artifacts,
       metrics: data.metrics ?? this.state.metrics,
+      params: data.params ?? this.state.params,
       notes: data.notes ?? [],
       lastMs: Math.round(this.now() - started),
       cliMs: data.timings?.cli_ms ?? null,
@@ -170,6 +174,20 @@ export class RegenerationScheduler {
     this.state = { ...this.state, ...part };
     this.options.onState(this.state);
   }
+}
+
+/**
+ * Which quality is on display: `null` before the first result or when the
+ * generator has no draft. Read from the result, never from the toggle, because
+ * the previous model stays visible while the next one is built.
+ */
+export function shownQuality(
+  draft: Record<string, unknown>,
+  params: Record<string, unknown>,
+): 'draft' | 'final' | null {
+  const names = Object.keys(draft);
+  if (names.length === 0 || names.some((name) => !(name in params))) return null;
+  return names.every((name) => params[name] === draft[name]) ? 'draft' : 'final';
 }
 
 /** The transport used in the browser: `POST /api/generate`. */

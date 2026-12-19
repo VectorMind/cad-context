@@ -151,12 +151,60 @@ def bounds_match(actual: Any, expected: Any, native_min: Any, native_max: Any) -
     return bool(np.all(np.abs(np.asarray(actual) - np.asarray(expected)) <= budget))
 
 
-def write(build_result: Any, path: Path) -> Path:
-    """Export a native single solid, validating before atomic publication."""
+def _write_mesh(build_result: Any, path: Path) -> Path:
+    """Export the triangles of a ``mesh`` generator unchanged, then re-read them."""
+    import ctypes
+
     import numpy as np
 
+    from .export3d import checked_mesh
+
+    native = checked_mesh(build_result)
+    try:
+        from build123d import Mesher, Unit
+        from lib3mf import Lib3MF
+
+        mesher = Mesher(unit=Unit.MM)
+    except (ImportError, OSError) as exc:
+        raise BackendUnavailable(f"3MF runtime unavailable: {exc}") from exc
+    vertices = np.ascontiguousarray(native.vertices, dtype=np.float32)
+    faces = np.ascontiguousarray(native.faces, dtype=np.uint32)
+    if ctypes.sizeof(Lib3MF.Position) != 12 or ctypes.sizeof(Lib3MF.Triangle) != 12:
+        raise BackendUnavailable("unexpected lib3mf geometry layout")
+    try:
+        target = mesher.model.AddMeshObject()
+        target.SetGeometry(
+            (Lib3MF.Position * len(vertices)).from_buffer_copy(vertices.tobytes()),
+            (Lib3MF.Triangle * len(faces)).from_buffer_copy(faces.tobytes()),
+        )
+        mesher.model.AddBuildItem(target, mesher.wrapper.GetIdentityTransform())
+        mesher.write(path)
+    except (RuntimeError, Lib3MF.ELib3MFException) as exc:
+        raise ValueError(f"3MF export failed: {exc}") from exc
+    _check(path, float(native.volume), *native.bounds.tolist())
+    return path
+
+
+def _check(path: Path, volume: float, native_min: Any, native_max: Any) -> None:
+    """Re-read the written package and compare it with the native shape."""
+    import numpy as np
+
+    measured = read_metrics(path)
+    if not all(measured["checks"].values()):
+        raise ValueError(f"3MF topology failed: {measured['checks']}")
+    if not np.isclose(measured["volume"], volume, rtol=0.01, atol=1e-6):
+        raise ValueError("3MF volume disagrees with native solid")
+    for key, expected in (("bounds_min", native_min), ("bounds_max", native_max)):
+        if not bounds_match(measured[key], expected, native_min, native_max):
+            raise ValueError(f"3MF {key} disagrees with native solid")
+
+
+def write(build_result: Any, path: Path) -> Path:
+    """Export a native single solid, validating before atomic publication."""
+    if build_result.backend == "mesh":
+        return _write_mesh(build_result, path)
     if build_result.backend != "build123d":
-        raise ValueError("3MF export requires a build123d single solid")
+        raise ValueError("3MF export requires a build123d single solid or a mesh")
     try:
         from build123d import Mesher, Unit
 
@@ -191,17 +239,6 @@ def write(build_result: Any, path: Path) -> Path:
     except RuntimeError as exc:
         # Malformed geometry must not enter exchange's optional-skip path.
         raise ValueError(f"3MF export failed: {exc}") from exc
-    measured = read_metrics(path)
-    if not all(measured["checks"].values()):
-        raise ValueError(f"3MF topology failed: {measured['checks']}")
-    solid = solids[0]
-    bbox = solid.bounding_box()
-    if not np.isclose(measured["volume"], solid.volume, rtol=0.01, atol=1e-6):
-        raise ValueError("3MF volume disagrees with native solid")
-    for key, expected in (
-        ("bounds_min", list(bbox.min)),
-        ("bounds_max", list(bbox.max)),
-    ):
-        if not bounds_match(measured[key], expected, list(bbox.min), list(bbox.max)):
-            raise ValueError(f"3MF {key} disagrees with native solid")
+    bbox = solids[0].bounding_box()
+    _check(path, solids[0].volume, list(bbox.min), list(bbox.max))
     return path

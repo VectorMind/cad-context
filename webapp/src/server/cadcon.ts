@@ -49,7 +49,7 @@ export interface GeneratorSchema {
   origin: 'builtin' | 'project';
   project: string | null;
   artifact_root: string;
-  exposure: { editable: string[]; preview?: string | null } | null;
+  exposure: ProjectExposure | null;
   parameters: ParameterSpec[];
 }
 
@@ -65,8 +65,21 @@ export interface GeneratorInfo {
   origin: 'builtin' | 'project';
   project: string | null;
   artifact_root: string;
-  exposure: { editable: string[]; preview?: string | null } | null;
+  exposure: ProjectExposure | null;
 }
+
+/** A project's `exposure` entry, as the CLI returns it. */
+export interface ProjectExposure {
+  editable: string[];
+  preview?: string | null;
+  draft?: DraftValues;
+}
+
+/** Parameter values used for a quick preview, such as a coarser grid. */
+export type DraftValues = Record<string, number | string | boolean>;
+
+/** Generation may be slow: a grid model at print spacing takes minutes. */
+const GENERATE_TIMEOUT_MS = 900_000;
 
 /** Repository root: the parent of `webapp/`, or `CAD_CONTEXT_ROOT` when set. */
 export function repoRoot(): string {
@@ -96,12 +109,14 @@ function launcher(): { file: string; prefix: string[] } {
 }
 
 export class CadconError extends Error {
-  constructor(
-    message: string,
-    readonly result?: CadconResult,
-    readonly stderr?: string,
-  ) {
+  readonly result?: CadconResult;
+  readonly stderr?: string;
+
+  // Plain fields, so `node --test` can load this file by type stripping.
+  constructor(message: string, result?: CadconResult, stderr?: string) {
     super(message);
+    this.result = result;
+    this.stderr = stderr;
     this.name = 'CadconError';
   }
 }
@@ -264,7 +279,7 @@ export async function generate(
   for (const format of formats) args.push('-f', format);
   return serialized(generatorId, async () => {
     const started = Date.now();
-    const result = await cadcon(args);
+    const result = await cadcon(args, GENERATE_TIMEOUT_MS);
     return {
       status: result.status,
       files: result.data.files ?? {},

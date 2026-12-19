@@ -12,6 +12,14 @@ inspection and GLB bridge. OpenSCAD/SolidPython2 remains an optional project
 authoring toolchain when `.scad`, Customizer delivery, or a genuinely different
 CSG/mesh path is a requirement.
 
+The `mesh` project backend accepts one finished, closed `trimesh.Trimesh`. It
+exists for free-form shapes that are easier to describe as a distance function on
+a 3D grid than as solids. A model that needs STEP or exact holes stays in
+build123d. `cad_context.grid` supplies the grid, union, cut, smooth union, offset,
+mask distance and the conversion to a closed mesh. It needs the optional `grid`
+extra (scikit-image and scipy), which `all` includes. Shape functions stay in the
+model project, so the helper does not grow into a modelling library.
+
 Plain `uv sync` installs the maintained geometry and exchange stack: build123d,
 Shapely, trimesh, manifold3d, ezdxf, and drawsvg. These are required project
 dependencies so CLI and web subprocesses need no extra selection. The former

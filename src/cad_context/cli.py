@@ -345,9 +345,13 @@ def verify(
         metrics = build_result.metrics
         reference_key = "area_analytic" if spec.kind == "2d" else "volume_analytic"
         native_key = "area" if spec.kind == "2d" else "volume"
-        reference = metrics.get(reference_key)
+        # A grid model has no formula; its independent volume is counted on the grid.
+        from_grid = reference_key not in metrics and "volume_grid" in metrics
+        reference = metrics["volume_grid"] if from_grid else metrics.get(reference_key)
         native = metrics.get(native_key)
-        exact_reference = bool(metrics.get("reference_exact", spec.kind == "3d"))
+        exact_reference = bool(
+            metrics.get("reference_exact", spec.kind == "3d" and spec.backend != "mesh")
+        )
         native_tolerance = 1e-6 if exact_reference and spec.kind == "3d" else tolerance
 
         def close(actual: Any, expected: Any, allowed: float) -> bool:
@@ -415,7 +419,9 @@ def verify(
 
         failed = [name for name, passed in checks.items() if not passed]
         notes = [f"skipped {fmt}: {why}" for fmt, why in exported["skipped"].items()]
-        if not exact_reference:
+        if from_grid:
+            notes.append("reference volume is counted on the grid")
+        elif not exact_reference:
             notes.append("analytic reference is approximate for these parameters")
         status = "error" if failed else ("degraded" if exported["skipped"] else "ok")
         files = [workspace.rel(path) for path in exported["files"].values()]

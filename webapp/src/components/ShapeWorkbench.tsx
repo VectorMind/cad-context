@@ -9,6 +9,7 @@
 import { Leva, useControls } from 'leva';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 
+import { shownQuality } from './regeneration.ts';
 import { useRegeneration } from './useRegeneration.ts';
 
 // Split so a 2D page never downloads three.js (and a 3D page never downloads
@@ -38,6 +39,7 @@ export interface WorkbenchSchema {
   description: string;
   preview: string;
   parameters: ParameterSpec[];
+  draft: Record<string, number | string | boolean>;
   fixed: { name: string; value: unknown; unit: string; description: string }[];
 }
 
@@ -51,6 +53,12 @@ export default function ShapeWorkbench({ schema }: { schema: WorkbenchSchema }) 
   const values = useRef<Record<string, unknown>>(
     Object.fromEntries(schema.parameters.map((p) => [p.name, p.default])),
   );
+
+  const hasDraft = Object.keys(schema.draft).length > 0;
+  const [final, setFinal] = useState(false);
+  const finalRef = useRef(false);
+  const send = (changed: string | null) =>
+    requestRef.current({ ...values.current, ...(finalRef.current ? {} : schema.draft) }, changed);
 
   const [wireframe, setWireframe] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
@@ -78,7 +86,7 @@ export default function ShapeWorkbench({ schema }: { schema: WorkbenchSchema }) 
         onChange: (value: unknown, _path: string, context: { initial: boolean }) => {
           if (context.initial) return;
           values.current[parameter.name] = value;
-          requestRef.current({ ...values.current }, parameter.name);
+          send(parameter.name);
         },
       };
     }
@@ -89,10 +97,15 @@ export default function ShapeWorkbench({ schema }: { schema: WorkbenchSchema }) 
   useControls(() => controls as never);
 
   useEffect(() => {
-    // First render of the page: one request with the declared defaults.
-    requestRef.current({ ...values.current }, null);
+    // First render of the page: one request with the declared defaults,
+    // at draft quality when the generator has one.
+    send(null);
   }, [schema.generator]);
 
+  const quality = shownQuality(schema.draft, state.params);
+  const qualityValues = Object.keys(schema.draft)
+    .map((name) => `${name} ${String(state.params[name])}`)
+    .join(', ');
   const artifactUrl = state.artifacts[schema.preview] ?? null;
   const scalarMetrics = Object.entries(state.metrics).filter(
     ([, value]) => typeof value === 'number',
@@ -155,6 +168,25 @@ export default function ShapeWorkbench({ schema }: { schema: WorkbenchSchema }) 
             {state.stats.discarded} stale
           </span>
           <span className="spacer" />
+          {quality && (
+            <span className={quality === 'draft' ? 'badge busy' : 'badge idle'}>
+              {quality}: {qualityValues}
+            </span>
+          )}
+          {hasDraft && (
+            <label>
+              <input
+                type="checkbox"
+                checked={final}
+                onChange={(event) => {
+                  finalRef.current = event.target.checked;
+                  setFinal(event.target.checked);
+                  send(null);
+                }}
+              />
+              final quality (slower)
+            </label>
+          )}
           {schema.preview !== 'svg' && schema.preview !== 'json' && (
             <>
               <label>

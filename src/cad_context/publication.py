@@ -342,8 +342,8 @@ def rebuild(root: Path, *, verify: bool = True, reuse_exports: bool = False) -> 
                 ).read_text()
             )
             metrics = measurement["metrics"]
-            if "volume_analytic" in metrics:
-                reference = metrics["volume_analytic"]
+            reference = metrics.get("volume_analytic", metrics.get("volume_grid"))
+            if reference is not None:
                 if abs(metrics["volume"] - reference) / reference > 0.01:
                     raise projects.ProjectError("native model/reference mismatch")
         if not reuse_exports:

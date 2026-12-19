@@ -43,6 +43,12 @@ BACKENDS: dict[str, Backend] = {
         binary="openscad",
         description="CSG via solidpython2 + the OpenSCAD binary",
     ),
+    "mesh": Backend(
+        "mesh",
+        "grid",
+        ("trimesh",),
+        description="finished closed mesh from a project, e.g. a 3D grid model",
+    ),
     "trimesh": Backend(
         "trimesh",
         "mesh",

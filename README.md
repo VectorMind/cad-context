@@ -21,6 +21,9 @@ uv sync --extra all
 uv run cadcon fetch openscad
 ```
 
+Grid models such as the NFC Whale need scikit-image and scipy. `all` includes them,
+or install them alone with `uv sync --extra grid`.
+
 Missing optional tools degrade cleanly and are reported by `cadcon info`.
 
 When using this checkout from both Windows and WSL, keep `.venv` for Windows.
@@ -145,7 +148,7 @@ exposure:
 The module exports a `ShapeParams` subclass and `build(params) -> BuildResult`.
 Kernel imports stay inside `build`, builders write nothing, and analytic
 references are computed independently of the kernel. Selecting a project trusts
-its Python code. Supported project backends are build123d, Shapely, and optional
+its Python code. Supported project backends are build123d, Shapely, mesh, and optional
 OpenSCAD; arbitrary project dependency environments are not part of the
 workbench contract.
 
@@ -197,6 +200,32 @@ before replacing a previous file, including with `--no-measure`. Missing runtime
 support is reported as a skip during generation; verification fails when a
 requested/declared required artifact is missing. Optional OpenSCAD rendering
 continues to produce `degraded` when its external tool is absent.
+
+### Grid models
+
+A free-form shape can be described as a distance function on a 3D grid: negative
+inside, positive outside. Declare `backend: mesh` and return a closed mesh:
+
+```python
+from cad_context.grid import Grid, smooth_union
+
+box = Grid((-30, -20, -20), (30, 20, 20), params.spacing)
+x, y, z = box.coords()
+field = smooth_union(ball(x, y, z), tail(x, y, z), radius=4)
+mesh = box.to_mesh(field)
+return BuildResult("fish", "mesh", "3d", params.model_dump(), mesh,
+                   box.metrics(field, mesh))
+```
+
+It exports STL, GLB and 3MF, but no STEP. Halving the spacing needs eight times
+the memory and time, so declare a coarse `draft` spacing for the web viewer:
+
+```yaml
+exposure:
+  fish:
+    preview: glb
+    draft: {spacing: 1.0}
+```
 
 Run all available generators with defaults:
 

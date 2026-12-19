@@ -28,7 +28,7 @@ class BuildResult:
     """The in-memory outcome of one generator run — never a file.
 
     ``native`` holds the backend's own object (a shapely geometry, a build123d
-    ``Part``, or a solidpython2 object). Contracts live
+    ``Part``, a solidpython2 object, or a ``trimesh.Trimesh``). Contracts live
     at the export boundary, so nothing outside the owning backend module is
     allowed to interpret it.
 

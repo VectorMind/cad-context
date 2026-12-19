@@ -104,11 +104,16 @@ exposure:
   example-part:
     editable: [width, height]
     preview: glb
+    draft: {}
 ```
+
+`draft` holds parameter values for the first, quick view in the web app, for
+example a coarser grid. A draft parameter must not be in `editable`. The CLI,
+verification and publication ignore `draft` and use the generator's defaults.
 
 Generator ids are lowercase slugs containing letters, digits, and single
 hyphens. Module names are dotted paths confined to the project. Supported
-project backends are `build123d`, `shapely`, and optional `openscad`. Unknown
+project backends are `build123d`, `shapely`, `mesh`, and optional `openscad`. Unknown
 manifest fields, duplicate ids, invalid preview formats, and exposure entries
 for unknown generators are errors.
 
@@ -189,7 +194,7 @@ to the workbench itself.
 ## Format Declarations
 
 Declared formats must match the generator's 2D/3D kind. `3mf` is supported only
-for build123d generators and opts the generator into the single-piece contract
+for build123d and mesh generators and opts the generator into the single-piece contract
 in `specifications/3mf-export/spec.md`. Separate pieces declare separate
 generators; their 3MF files and measurement sidecars stay under their respective
 project artifact directories.
