@@ -38,10 +38,16 @@ directories before generation.
 
 ## Git Ownership
 
-The maintainer owns all git operations. Assistants and tools must not run
-`git add`, `git commit`, `git push`, branch, or any other history-changing git
-command. Leave finished work in the working tree and let the maintainer
-review, stage, and commit it.
+The maintainer owns the Git history. An assistant commits and pushes when:
+
+- the maintainer, or the agent that assigned the work, asks for it;
+- a plan closes. Run the checks first, record them in `test.md`, update the plan
+  indexes, then commit only the files that belong to the plan.
+
+Closing a plan is the safeguard for work that nobody asked to commit. Work that
+is still open, or whose checks fail, stays in the working tree. Leave unrelated
+changes uncommitted and mention them. Do not amend, rebase, force-push, or
+delete branches unless the maintainer asks for that operation.
 
 ## Areas
 

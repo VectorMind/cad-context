@@ -170,8 +170,9 @@ Geometry proof means measurement:
 
 ## Git
 
-The maintainer owns git operations. Do not run `git add`, `git commit`, `git
-push`, or any other history-changing command. Leave finished work in the working
+Commit and push in two cases: the maintainer or the agent that assigned the
+work asks for it, or a plan closes with its checks passing. See "Git Ownership"
+in [WORKFLOW.md](WORKFLOW.md). Otherwise leave finished work in the working
 tree.
 
 ## Spec And Planning Workflow
