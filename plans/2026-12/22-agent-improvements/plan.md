@@ -7,6 +7,8 @@ One plan for several improvements. Each has an ID, can be accepted, changed or
 dropped alone, and is implemented as its own phase. New ideas go to
 [Ideas to add](#ideas-to-add) first.
 
+The comparison with `text-to-cad` behind several choices is in [survey.md](survey.md).
+
 ## Problem
 
 An agent can build and measure a model with `cadcon`, but it cannot list its
@@ -21,21 +23,23 @@ of the bracket was moved by 12 mm. Volume and bounds stayed identical
 | ID | Improvement | What it gives | Size | Feasibility | Status |
 | --- | --- | --- | --- | --- | --- |
 | IMP-6 | `cadcon inspect` and expectations | Measured holes and sizes, checked against the brief | Small | Listing holes tested, rest open | Proposed, first |
-| IMP-1 | `cadcon render` | A picture of the model the agent can open | Small | Tested, works | Proposed |
+| IMP-7 | Optional companion tool: text-to-cad's `cad` | Pictures, overlap and manufacturing checks without building them | Small | Tested on Linux, Windows open | Proposed |
+| IMP-1 | `cadcon render` | A picture of the model the agent can open | Small | Tested two ways | Proposed, through IMP-7 |
 | IMP-2 | `cadcon compare` | Missing and extra material against a reference STEP | Small | Tested, needs a time limit | Proposed |
-| IMP-3 | Fit check between pieces | Overlap volume and smallest gap | Medium | Geometry tested, declaration open | Proposed |
-| IMP-4 | Warm worker | Faster repeated builds | Medium | Known bottleneck, not tested here | Candidate |
+| IMP-3 | Fit check between pieces | Overlap volume and smallest gap | Medium | Geometry tested, declaration open | Proposed, overlaps through IMP-7 |
+| IMP-4 | Warm worker | Faster repeated builds | Medium | Their server tested with our builders | On hold until IMP-7 is used |
 | IMP-5 | Benchmarks | An outside score, plus tokens and attempts | Small | Public benchmark accepts build123d | Candidate |
 
 | ID | Decision | Proposal | Confidence | Status |
 | --- | --- | --- | --- | --- |
-| OP-001 | Renderer | Small numpy renderer in the package | High | Open |
+| OP-001 | Renderer | `cad` snapshot; own numpy renderer only as a fallback | Medium | Open |
 | OP-002 | Default picture | One 960 px sheet: front, right, top, iso | Medium | Open |
 | OP-003 | Section cuts | `manifold3d` plane trim | High | Open |
 | OP-004 | Slow comparisons | Exact first, mesh comparison after a time limit | Medium | Open |
 | OP-005 | Where a fit is declared | In the project's `project.yaml` | Medium | Open |
 | OP-006 | Effect on `verify` | Render never. Declared fits and expectations: yes | Medium | Open |
 | OP-007 | Where expectations live | In `project.yaml`, beside the generator | Medium | Open |
+| OP-008 | Relation to text-to-cad | Optional companion tool over files, not a backend | High | Open |
 
 ## Goal
 
@@ -115,6 +119,26 @@ model instead of the brief proves nothing.
 Tests: moved, missing and resized holes; a boss is not a hole; a split hole counts
 once; parameters that move a hole; an expectation that is wrong on purpose.
 
+## IMP-7: text-to-cad as an optional companion tool
+
+`text-to-cad` uses the same geometry engine, so it is not a backend. `cadcon` would
+call its `cad` command on exported STEP and STL files:
+
+| Need | Command | Our wrapper |
+| --- | --- | --- |
+| Picture, section | `cad step snapshot`, `cad stl snapshot` | IMP-1 |
+| Overlap between pieces | `cad step interference` | IMP-3 |
+| Can it be printed, milled, bent? | `cad step dfm` | Later, if wanted |
+
+- Installed apart with `uv tool install`, at a pinned version, never imported.
+- Absent tool: `cadcon info` reports it, and dependent commands return `degraded`.
+- Called with `CAD_TELEMETRY=0`, since its usage reporting is on by default.
+- Results are recorded in the usual result files, with the `cad` version.
+- A picture or manufacturing check never replaces `verify`.
+
+First step: prove install, server start, snapshot and overlap check on native
+Windows. If that fails, use the numpy renderer and drop the rest.
+
 ## IMP-1: `cadcon render`
 
 ```text
@@ -128,6 +152,9 @@ cadcon render <generator> [-p key=value] [--view front|back|left|right|top|botto
 - Works for `build123d` and `mesh` generators. 2D generators return a clear error,
   since they already export SVG.
 - Leaves existing STEP, STL, GLB and 3MF files untouched.
+
+The picture comes from `cad` (IMP-7). The evidence below is for our own renderer,
+kept as the fallback.
 
 Evidence, with [render_spike.py](render_spike.py) and [render-spike.png](render-spike.png):
 
@@ -193,6 +220,9 @@ Evidence, a peg in the bracket's 8 mm hole:
 | 7.6 mm | 0 | 0.2 mm | 0.006 s |
 | 8.4 mm | 30.9 mm³ | 0 | 0.007 s |
 
+`cad step interference` found the same overlap, 30.91 mm³. It reports overlaps, not
+a minimum gap, so the gap stays ours to measure.
+
 Touching faces and wanted press fits need a rule, so a fit may also declare an
 allowed overlap. Curved pieces may be as slow as in IMP-2.
 
@@ -203,6 +233,9 @@ Tests: a clear fit, a clash, touching faces, and an allowed press fit.
 Already carried in `plans/open.md` as OP-204. Most of a rebuild is process start
 and the OCCT import. It gains value if agents render after every change. Measure
 the time saved across a real modelling session before accepting it.
+
+`text-to-cad` already has such a server, and it ran our unchanged builders. Do not
+build another before IMP-7 has been used. Its stale-result risk is in the survey.
 
 ## IMP-5: Benchmarks
 
@@ -233,6 +266,8 @@ once it has a problem, a proposal and a feasibility check.
 
 **OP-001 Renderer**
 
+- *`cad` snapshot:* maintained by others, sharp edges, sections and STL support. Needs
+  a second install and a background server.
 - *numpy renderer:* about 145 lines in the spike, no GPU or display. Needs Pillow declared as a
   direct dependency. We maintain it.
 - *VTK off-screen:* faster and richer, but its modules took 564 MB, and it depends
@@ -278,21 +313,31 @@ once it has a problem, a proposal and a feasibility check.
   same code may then define both the model and its check.
 - *A separate test file:* the most independent, but easily forgotten.
 
+**OP-008 Relation to text-to-cad**
+
+- *Companion tool over files:* loose coupling, easy to remove, keeps environments apart.
+- *Backend:* wrong layer, since it would add the same engine again.
+- *Compete:* rebuilds what exists, with far fewer people.
+- *Author there, prove here:* least duplication, but a large migration. Reconsider
+  after real use on one project.
+
 ## Phases
 
 1. IMP-5 own set, for a baseline.
 2. IMP-6: `inspect`, then expectations in `verify`, then the `AGENTS.md` rule.
-3. IMP-1: sheet and views. Keep it, and add sections, only if the trial shows value.
-4. IMP-2.
+3. IMP-2.
+4. IMP-7: Windows proof first, then IMP-1 through it. Keep pictures only if the trial
+   shows value.
 5. IMP-3 with its design checklist, once OP-005 and OP-006 are decided.
-6. IMP-4, if the measurements justify it.
+6. IMP-4, only if a need remains.
 
 Each phase updates `README.md`, `AGENTS.md` and the affected specifications, and
 is useful if the work stops there.
 
 ## Dependencies and risks
 
-- **New dependency:** Pillow for IMP-1. Nothing new is expected for IMP-2 and IMP-3.
+- **New dependency:** none in the core. IMP-7 is an optional external tool. The
+  fallback renderer would need Pillow.
 - **Agents trust the picture too much.** Guidance keeps `verify` mandatory.
 - **Small features vanish at 960 px.** `--view`, `--size` and `--section` help.
 - **Slow geometry.** Curved comparisons need the limit in OP-004. Test the renderer
@@ -306,7 +351,7 @@ cores. The repository pins Python 3.12, and native Windows was not tested.
 
 - Every improvement is implemented and proven, or explicitly dropped.
 - Its tests pass, with Pytest and Ruff clean, on native Windows.
-- Bracket and wing sheets render in under 2 s each, excluding the build.
+- Bracket and wing pictures are produced on native Windows, or IMP-1 is dropped.
 - For a copied bracket with one hole moved, `verify` fails on the declared
   expectation and `compare` reports the difference. A trial records whether an agent
   also finds it from the brief and the picture alone.
