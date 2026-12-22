@@ -59,7 +59,7 @@ them feature by feature is not realistic.
   after a server restart. Importing it at the top of the script fixed it. Any adapter
   must do that and have a test for it.
 - **Version clash.** `cad` requires build123d 0.13.x; our lock file has 0.11.1. In
-  separate environments this does not matter, and the upgrade works (W-1 in the plan).
+  separate environments this does not matter, so no upgrade is planned.
 - **Fast change.** It is a 0.x project with several migration guides. Pin a version.
 - **Usage reporting is on by default.** Set `CAD_TELEMETRY=0` when `cadcon` calls it.
 - **Weight.** One environment with its build123d extra took 951 MB. It also runs a

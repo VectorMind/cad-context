@@ -26,7 +26,7 @@ older model.
 
 | ID | Work | Result | Status |
 | --- | --- | --- | --- |
-| W-1 | Shared build123d version | Models run in both tools | Tested on Linux |
+| W-1 | Shared build123d version | Not needed: each tool keeps its own environment | Dropped |
 | W-2 | `cad` as the modelling loop | Agents create, look and correct with `cad` | Tested on Linux |
 | W-3 | Live session page | The maintainer watches the agent model and sees its pictures | Building blocks tested |
 | W-4 | `cadcon inspect` and expectations | `verify` checks holes and sizes from the brief | Listing holes tested |
@@ -38,7 +38,7 @@ older model.
 | --- | --- | --- | --- | --- |
 | OP-001 | How `cad` is installed | `uv tool install`, pinned, outside our lock file | High | Accepted |
 | OP-002 | Custom renderer, overlap check, warm worker | Do not build | High | Accepted |
-| OP-003 | Shape of the live page | Own page, fed by exports, with a link to `cad`'s viewer | Medium | Open |
+| OP-003 | Live view for the maintainer | `cad`'s browser page first, then a page in our Astro app if needed | Medium | Open |
 | OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | Medium | Open |
 | OP-005 | Where expectations live | `project.yaml`, beside the generator | Medium | Open |
 | OP-006 | Slow comparisons | Exact first, mesh after a time limit | Medium | Open |
@@ -69,16 +69,12 @@ Rule for `AGENTS.md`: `cad` creates, `cadcon` accepts and publishes. A model has
 source. An agent never reports a model as finished before step 4 has passed on the
 current code.
 
-## W-1: Shared build123d version
+## W-1: Shared build123d version (dropped)
 
-Update the lock file from build123d 0.11.1 to 0.13.0, the line `cad` requires.
-
-- Evidence, Python 3.12 on Linux: both install together, 165 tests pass with one
-  skip as on 0.11.1, and `verify` passes 8 of 8 for the bracket and the wing.
-- The kernel moves from OpenCascade 7.9 to 8.0, so compare the animal puzzle and the
-  whale with their accepted versions before merging.
-- `cad` requires build123d below 0.14. It stays outside our lock file, so that it
-  never decides when we may upgrade.
+The maintainer dropped this step. `cad` runs models in its own environment, so our lock
+file does not need to match. After the trial, modelling either moves to `cad` or stays
+here, and we can then update freely. During the trial the two tools use different
+build123d versions, so check that first if a comparison shows a small difference.
 
 ## W-2: `cad` as the modelling loop
 
@@ -105,7 +101,8 @@ Three views with different purposes:
 | Live session | The maintainer, to watch and steer | Current model | Changing, not accepted |
 | Project page | Anyone, to see and download | Published GLB | Verified and stable |
 
-**Ready today: `cad`'s own page.** Each run prints an address. With the page open, a
+**Ready today: `cad`'s browser page.** Its local server provides it, and each run prints
+the address. With the page open, a
 hole was changed from 8 to 24 mm. The rebuild took 0.2 s and the page followed about
 0.3 s later, without a reload. The maintainer can also pick a face, draw on the model
 or write a note there, then copy it as a prompt for the agent.
@@ -222,9 +219,9 @@ Each removal must be possible to revert alone.
 
 **OP-003 Shape of the live page**
 
-- *Own page fed by exports:* fits our projects and shows the agent's pictures and the
+- *New page in our Astro app, fed by exports:* fits our projects and shows the agent's pictures and the
   checks. We maintain one page.
-- *Only `cad`'s page:* nothing to build. No agent pictures, notes or check results.
+- *Only `cad`'s browser page:* nothing to build. No agent pictures, notes or check results.
 - *`cad`'s page inside ours:* refused by its security rules.
 
 Start with `cad`'s page alone. Build ours only if the pictures and checks are missed.
@@ -249,12 +246,11 @@ Start with `cad`'s page alone. Build ours only if the pictures and checks are mi
 
 1. **Windows proof.** Install `cad`, take a picture, open the live page, remove `cad`.
    Stop here if this fails.
-2. **W-1** on its own branch, checked on Windows with the puzzle and the whale.
-3. **W-4 and W-5**, so that the trial has a neutral judge.
-4. **W-2** for one real part, watched in `cad`'s own page.
-5. **W-6** trial. The maintainer decides what to retire.
-6. **W-3** own live page, if OP-003 is accepted after phase 4.
-7. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
+2. **W-4 and W-5**, so that the trial has a neutral judge.
+3. **W-2** for one real part, watched in `cad`'s browser page.
+4. **W-6** trial. The maintainer decides what to retire.
+5. **W-3** Astro live page, if OP-003 is accepted after phase 3.
+6. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
    updated in the same commit.
 
 ## Risks
