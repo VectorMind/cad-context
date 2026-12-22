@@ -23,6 +23,7 @@ of the bracket was moved by 12 mm. Volume and bounds stayed identical
 | ID | Improvement | What it gives | Size | Feasibility | Status |
 | --- | --- | --- | --- | --- | --- |
 | IMP-6 | `cadcon inspect` and expectations | Measured holes and sizes, checked against the brief | Small | Listing holes tested, rest open | Proposed, first |
+| IMP-8 | Update build123d from 0.11.1 to 0.13 | The same version as text-to-cad, so models run in both | Small | Tested on Linux, Windows open | Proposed |
 | IMP-7 | Optional companion tool: text-to-cad's `cad` | Pictures, overlap and manufacturing checks without building them | Small | Tested on Linux, Windows open | Proposed |
 | IMP-1 | `cadcon render` | A picture of the model the agent can open | Small | Tested two ways | Proposed, through IMP-7 |
 | IMP-2 | `cadcon compare` | Missing and extra material against a reference STEP | Small | Tested, needs a time limit | Proposed |
@@ -137,7 +138,34 @@ call its `cad` command on exported STEP and STL files:
 - A picture or manufacturing check never replaces `verify`.
 
 First step: prove install, server start, snapshot and overlap check on native
-Windows. If that fails, use the numpy renderer and drop the rest.
+Windows. If that fails, use the numpy renderer and drop the rest. Smart App Control
+is not an obstacle: the maintainer's PC runs unsigned binaries.
+
+Agents need one clear rule for two tools, in `AGENTS.md`:
+
+| Task | Tool |
+| --- | --- |
+| Create or change a model, export, verify, publish | `cadcon`, always |
+| Look at a model, check overlaps or manufacturing | `cad`, through `cadcon` once wrapped |
+| A quick experiment outside any project | Either |
+
+A model has one source: its generator in the project. A trial made with `cad` becomes
+a project model only once it is a `build(params)` generator that passes `verify`.
+Files exported by `cad` are never published.
+
+## IMP-8: Same build123d version
+
+Update the lock file to build123d 0.13.0, the line `text-to-cad` requires.
+
+Evidence, Python 3.12 on Linux: both packages installed together without conflicts,
+the test suite passed as it did on 0.11.1, and `verify` passed 8 of 8 checks for the
+bracket and for the wing.
+
+- Models stay plain build123d, so either tool can run them and either can be dropped.
+- Keep `cad` out of our lock file, even as an extra. It requires build123d below 0.14,
+  which would then decide when `cad-context` may upgrade.
+- Before accepting: test on native Windows, and compare the animal puzzle and the
+  whale with their accepted versions, since the kernel moves from OpenCascade 7.9 to 8.0.
 
 ## IMP-1: `cadcon render`
 
@@ -324,7 +352,7 @@ once it has a problem, a proposal and a feasibility check.
 ## Phases
 
 1. IMP-5 own set, for a baseline.
-2. IMP-6: `inspect`, then expectations in `verify`, then the `AGENTS.md` rule.
+2. IMP-8, then IMP-6: `inspect`, then expectations in `verify`, then the `AGENTS.md` rule.
 3. IMP-2.
 4. IMP-7: Windows proof first, then IMP-1 through it. Keep pictures only if the trial
    shows value.
