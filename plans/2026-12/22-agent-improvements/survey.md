@@ -25,15 +25,15 @@ both repositories and running `cad` on Linux with Python 3.13. Windows was not t
 | Agent instructions | Skills for many agent apps | `AGENTS.md`, `WORKFLOW.md`, specifications | Partial |
 | Authoring | `@model` functions in build123d | `build(params)` with a typed parameter model | High |
 | Geometry engine | build123d 0.13 on OpenCascade | build123d 0.11.1 in the lock file, on OpenCascade | Same |
-| Other geometry | Distance fields, 2D, KiCad boards | Distance-field grids, Shapely 2D, OpenSCAD | Partial |
+| Other geometry | Distance fields (no Windows build), 2D, KiCad boards | Distance-field grids, Shapely 2D, OpenSCAD | Partial |
 | Rebuild | Warm server with caching | New process each time | They lead |
 | Exports | STEP, STL, 3MF, GLB, DXF | The same, plus SVG, JSON and SCAD | High |
 | Seeing the model | Snapshots, sections, live viewer | Web viewer for people | They lead |
 | Fit and motion | Exact overlaps, joints, joint limits | None | They lead |
 | Manufacturing, stress | CNC, sheet, molding, printing, CalculiX | None | They lead |
 | Proof of the export | None found as a built-in check | Analytic volume, re-import, closed mesh | We lead |
-| Check against the brief | Asserts and check scripts, by convention | None yet (IMP-6) | Open in both |
-| Comparison with a reference | None found as a command | None yet (IMP-2) | Open in both |
+| Check against the brief | Asserts and check scripts, by convention | None yet (W-4) | Open in both |
+| Comparison with a reference | None found as a command | None yet (W-5) | Open in both |
 | Projects and releases | Project layout guidance | Catalog, storage roots, publication, dated print releases | We lead |
 
 Size: about 160,000 lines of Python in their package against 5,600 here. Matching
@@ -49,7 +49,7 @@ them feature by feature is not realistic.
 | Overlap, 7.6 mm peg in the 8 mm hole | None reported, 2.8 s |
 | Overlap, 8.4 mm peg | 30.91 mm³ reported, exit code 1, 1.7 s |
 | 3D printing and CNC checks of the bracket | Both ran, in 3.7 s and 2.1 s |
-| Bracket with one hole moved 12 mm | `cad step inspect` summary is identical, so IMP-6 is still needed |
+| Bracket with one hole moved 12 mm | `cad step inspect` summary is identical, so W-4 is still needed |
 | Our unchanged bracket and wing builders called from a small `@model` script | Work. A wing build took 0.5 s on the warm server, against 2.7 s for `cadcon generate`, which also exports and measures |
 
 ## Risks
@@ -59,7 +59,7 @@ them feature by feature is not realistic.
   after a server restart. Importing it at the top of the script fixed it. Any adapter
   must do that and have a test for it.
 - **Version clash.** `cad` requires build123d 0.13.x; our lock file has 0.11.1. In
-  separate environments this does not matter, and the upgrade works (IMP-8 in the plan).
+  separate environments this does not matter, and the upgrade works (W-1 in the plan).
 - **Fast change.** It is a 0.x project with several migration guides. Pin a version.
 - **Usage reporting is on by default.** Set `CAD_TELEMETRY=0` when `cadcon` calls it.
 - **Weight.** One environment with its build123d extra took 951 MB. It also runs a
@@ -76,7 +76,8 @@ them feature by feature is not realistic.
 | **C. Optional companion tool over files** | Quick gain, loose coupling, easy to remove | A second install, slower first call |
 | D. Author in text-to-cad, use cad-context for proof and release | Least duplication in the long run | Large migration, deep dependency on a young project |
 
-**Proposal: C now.** Reconsider D after real use on one project.
+**Proposal at the time: C now.** The maintainer then chose to move towards D in steps,
+with a side by side trial before anything is retired. See [plan.md](plan.md).
 
 The backend policy already has the right precedent: OpenSCAD is an external tool that
 may be absent, and its absence is reported as degraded. The same rule fits `cad`.

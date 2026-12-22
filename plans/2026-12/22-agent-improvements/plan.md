@@ -1,104 +1,150 @@
-# Plan: Agent Modelling Improvements
+# Plan: Refactor cad-context Around cad
 
 Date: 2026-12-22
-Status: Draft, under discussion. Not approved, nothing implemented.
+Status: Direction agreed with the maintainer. Open points and phases need approval.
+Nothing is implemented.
 
-One plan for several improvements. Each has an ID, can be accepted, changed or
-dropped alone, and is implemented as its own phase. New ideas go to
-[Ideas to add](#ideas-to-add) first.
-
-The comparison with `text-to-cad` behind several choices is in [survey.md](survey.md).
+`cad` is the command of [text-to-cad](https://github.com/earthtojake/text-to-cad).
+The comparison behind this plan is in [survey.md](survey.md).
 
 ## Problem
 
-An agent can build and measure a model with `cadcon`, but it cannot list its
-features, see it, compare it with a reference, or check that pieces fit together.
+`cad-context` and `cad` overlap in modelling, export and preview. `cad` also offers
+what agents miss here: pictures, sections, overlap and manufacturing checks, fast
+rebuilds, and a page that updates while the agent works. Building these again would
+be duplicate work.
 
-The proof has a gap that measurements alone do not close. In a test, one base hole
-of the bracket was moved by 12 mm. Volume and bounds stayed identical
-(48,713.628 mm³, 80 x 60 x 50 mm), and those are what `verify` compares.
+`cad-context` has things not found in `cad`: a project catalog, Drive publication,
+source recovery, dated print releases, independent volume references and export
+round trips. Both lack a ready-made check against the brief and a comparison with an
+older model.
 
 ## Resolution
 
-| ID | Improvement | What it gives | Size | Feasibility | Status |
-| --- | --- | --- | --- | --- | --- |
-| IMP-6 | `cadcon inspect` and expectations | Measured holes and sizes, checked against the brief | Small | Listing holes tested, rest open | Proposed, first |
-| IMP-8 | Update build123d from 0.11.1 to 0.13 | The same version as text-to-cad, so models run in both | Small | Tested on Linux, Windows open | Proposed |
-| IMP-7 | Optional companion tool: text-to-cad's `cad` | Pictures, overlap and manufacturing checks without building them | Small | Tested on Linux, Windows open | Proposed |
-| IMP-1 | `cadcon render` | A picture of the model the agent can open | Small | Tested two ways | Proposed, through IMP-7 |
-| IMP-2 | `cadcon compare` | Missing and extra material against a reference STEP | Small | Tested, needs a time limit | Proposed |
-| IMP-3 | Fit check between pieces | Overlap volume and smallest gap | Medium | Geometry tested, declaration open | Proposed, overlaps through IMP-7 |
-| IMP-4 | Warm worker | Faster repeated builds | Medium | Their server tested with our builders | On hold until IMP-7 is used |
-| IMP-5 | Benchmarks | An outside score, plus tokens and attempts | Small | Public benchmark accepts build123d | Candidate |
+`cad` creates and shows. `cadcon` accepts, records and publishes. Old parts of
+`cad-context` stay until a side by side test shows that they are redundant.
+
+| ID | Work | Result | Status |
+| --- | --- | --- | --- |
+| W-1 | Shared build123d version | Models run in both tools | Tested on Linux |
+| W-2 | `cad` as the modelling loop | Agents create, look and correct with `cad` | Tested on Linux |
+| W-3 | Live session page | The maintainer watches the agent model and sees its pictures | Building blocks tested |
+| W-4 | `cadcon inspect` and expectations | `verify` checks holes and sizes from the brief | Listing holes tested |
+| W-5 | `cadcon compare` | Differences from a reference STEP | Tested, needs a time limit |
+| W-6 | Side by side trial | Evidence for each keep or retire decision | Not started |
+| W-7 | Retire redundant parts | A smaller `cad-context` | After W-6 |
 
 | ID | Decision | Proposal | Confidence | Status |
 | --- | --- | --- | --- | --- |
-| OP-001 | Renderer | `cad` snapshot; own numpy renderer only as a fallback | Medium | Open |
-| OP-002 | Default picture | One 960 px sheet: front, right, top, iso | Medium | Open |
-| OP-003 | Section cuts | `manifold3d` plane trim | High | Open |
-| OP-004 | Slow comparisons | Exact first, mesh comparison after a time limit | Medium | Open |
-| OP-005 | Where a fit is declared | In the project's `project.yaml` | Medium | Open |
-| OP-006 | Effect on `verify` | Render never. Declared fits and expectations: yes | Medium | Open |
-| OP-007 | Where expectations live | In `project.yaml`, beside the generator | Medium | Open |
-| OP-008 | Relation to text-to-cad | Optional companion tool over files, not a backend | High | Open |
+| OP-001 | How `cad` is installed | `uv tool install`, pinned, outside our lock file | High | Accepted |
+| OP-002 | Custom renderer, overlap check, warm worker | Do not build | High | Accepted |
+| OP-003 | Shape of the live page | Own page, fed by exports, with a link to `cad`'s viewer | Medium | Open |
+| OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | Medium | Open |
+| OP-005 | Where expectations live | `project.yaml`, beside the generator | Medium | Open |
+| OP-006 | Slow comparisons | Exact first, mesh after a time limit | Medium | Open |
 
 ## Goal
 
-After changing a model, an agent can check it against the brief, see it, measure
-how it differs from a reference and check that its pieces fit, using documented `cadcon` commands on
-Windows and Linux, without a browser or GPU.
+An agent models a part with `cad` while the maintainer watches in the browser. The
+result is accepted only when `cadcon verify` passes against the brief, and is then
+published as today. `cad-context` holds only what `cad` does not already do.
 
-## Scope
+## Non-goals
 
-In scope: commands, their result files, tests, `AGENTS.md` guidance and the
-affected specifications.
+- a second renderer, viewer engine, overlap checker or build server;
+- a copy or fork of `text-to-cad`, or its Python code imported by our core;
+- moving published projects before the trial is finished.
 
-Non-goals:
+## The loop
 
-- embedding Partdown, the language of Claude 3D Builds, or its kernel: no public
-  licence was found;
-- stress tests in the core: a large dependency whose results mislead without good
-  loads and materials. Export STEP to a dedicated tool;
-- photorealism, animation, dimensioned drawings, or a second preview app.
-
-## What public benchmarks show
-
-Read on 2026-12-22, partly through summaries. Check details before relying on them.
-
-| Benchmark | Input and output | Scored by |
+| Step | Tool | Output |
 | --- | --- | --- |
-| [BenchCAD](https://github.com/BenchCAD/BenchCAD-main) | Pictures or edits to CadQuery code | Overlap with a reference solid |
-| [CADGenBench](https://github.com/huggingface/cadgenbench) | Drawing or STEP edit to STEP, any tool | Validity, shape, interfaces, topology |
-| [CADTestBench](https://arxiv.org/abs/2605.07807) | Text to CadQuery | Executable tests of the brief |
-| [Silent failures](https://arxiv.org/abs/2611.10063) | Text to build123d | Measured checks, and whether "done" was true |
-| [WatchYourSTEP](https://arxiv.org/abs/2612.26367) | Text to a build123d assembly in STEP | 44 engineering checks |
+| 1. Write expectations from the brief | `project.yaml` | Holes, sizes, solids |
+| 2. Create or change the model | `cad run` | Live model |
+| 3. Look and correct | `cad model snapshot`, `inspect`, `interference`, `dfm` | Pictures and findings |
+| 4. Accept | `cadcon verify` | Measured pass or fail |
+| 5. Publish or release | `cadcon project publish`, `project release` | Drive and print files |
 
-What this changes here:
+Rule for `AGENTS.md`: `cad` creates, `cadcon` accepts and publishes. A model has one
+source. An agent never reports a model as finished before step 4 has passed on the
+current code.
 
-- **Measure before claiming.** Requiring measurements before "done" cut silent
-  failures from 14.1% to 3.2% of attempts. This is the reason for IMP-6.
-- **Tests written from the brief help.** They raised the pass rate by about 10
-  points over a plain agent loop on short briefs.
-- **Pictures may not help.** In CADTestBench, four-view renders did not improve
-  results and cost many tokens. IMP-1 must prove its value in a trial.
-- **A design checklist helps assemblies.** It raised one agent's design-rule pass
-  rate from 42% to 73%, while extra geometry tools barely helped. IMP-3 should
-  therefore come with a short checklist in `AGENTS.md`.
+## W-1: Shared build123d version
 
-## IMP-6: `cadcon inspect` and expectations
+Update the lock file from build123d 0.11.1 to 0.13.0, the line `cad` requires.
 
-```text
-cadcon inspect <generator> [-p key=value]
-```
+- Evidence, Python 3.12 on Linux: both install together, 165 tests pass with one
+  skip as on 0.11.1, and `verify` passes 8 of 8 for the bracket and the wing.
+- The kernel moves from OpenCascade 7.9 to 8.0, so compare the animal puzzle and the
+  whale with their accepted versions before merging.
+- `cad` requires build123d below 0.14. It stays outside our lock file, so that it
+  never decides when we may upgrade.
 
-- Lists solids, validity, volume, bounds, centre of mass, and each cylindrical
-  face with its diameter, axis and position.
-- A generator may declare expectations taken from the brief, before modelling.
-  `verify` measures them and fails with expected and actual values.
-- `AGENTS.md` rule: do not report a model as finished until `verify` has run on
-  the current code, and state any requirement that was not checked.
+## W-2: `cad` as the modelling loop
 
-Illustration only, since the format is open (OP-007):
+- Keep the generator as plain build123d in `build(params)`. A small script imports it
+  and returns the shape from a `@model` function. The bracket and wing ran this way
+  unchanged.
+- Import the generator at the **top** of that script. Imported inside the model
+  function, edits were ignored and the old shape returned without an error. A test
+  must edit a generator and see the new volume.
+- Our loader gives project modules their own namespace. Check that `cad` notices edits
+  through it; this was tested only with a plain import.
+- `cadcon info` reports the `cad` version. If it is absent, modelling with `cadcon`
+  still works and `cad` steps are reported as degraded.
+- Set `CAD_TELEMETRY=0`, since usage reporting is on by default.
+- Do not run `cad`'s one-line installer, which adds its plugin to every agent app.
+
+## W-3: Live session page
+
+Three views with different purposes:
+
+| View | For | Source | State |
+| --- | --- | --- | --- |
+| Agent pictures | The agent, to correct itself | `cad model snapshot` | Many, temporary |
+| Live session | The maintainer, to watch and steer | Current model | Changing, not accepted |
+| Project page | Anyone, to see and download | Published GLB | Verified and stable |
+
+**Ready today: `cad`'s own page.** Each run prints an address. With the page open, a
+hole was changed from 8 to 24 mm. The rebuild took 0.2 s and the page followed about
+0.3 s later, without a reload. The maintainer can also pick a face, draw on the model
+or write a note there, then copy it as a prompt for the agent.
+
+![The same open page before and after the agent changed the hole](live-view.png)
+
+**To add: `/live/<generator>` in the Astro app.**
+
+- the current model, in the existing three.js viewer, reloaded after each run;
+- a time line of the pictures the agent looked at, each with its short note;
+- the state of the checks: not run, failed with the reason, or passed;
+- a clear "work in progress" label, and a button that opens `cad`'s page.
+
+How it works:
+
+1. `cadcon live <generator>` runs the `cad` script, exports a GLB, and writes a
+   session record in `.cache/projects/<project-id>/live/<generator>/`.
+2. `cadcon look <generator> --note "checking the rear holes"` takes the agent's
+   picture and adds it to the record.
+3. The page reads that record through a confined Astro route and refreshes on change.
+
+A GLB export of the small test part took 0.5 s and a snapshot 3.4 s. The 3D view
+should therefore update first, and the picture follow when ready.
+
+Limits:
+
+- `cad`'s page cannot be placed inside ours. It refuses other sites' frames, and the
+  test confirmed this. Do not work around it; link to it.
+- The agent's camera is not the maintainer's. Pictures show what the agent saw, not
+  what the maintainer is looking at.
+- The address contains an access token. Never write it to logs, Drive or Git.
+- Session files are cache. Only `project publish` changes the project page.
+
+## W-4: `cadcon inspect` and expectations
+
+List solids, validity, volume, bounds, and each hole with diameter, axis and position.
+`verify` compares them with expectations taken from the brief before modelling.
+
+Format illustration only:
 
 ```yaml
 expect:
@@ -106,280 +152,125 @@ expect:
   bounds: [80, 60, 50]
   holes:
     - {diameter: 8, axis: z, at: [20, 39]}
-    - {diameter: 8, axis: z, at: [60, 39]}
 ```
 
-Evidence: listing the bracket's four holes took under 0.001 s. With one hole moved
-by 12 mm it reported y = 27 instead of y = 39, while volume and bounds were equal.
+- Evidence: with one bracket hole moved by 12 mm, volume and bounds were identical and
+  the `cad step inspect` summary did not change. The hole list showed y = 27, not 39.
+- It reads STEP files too, so it can judge work from either tool.
+- A boss is also a cylinder, so test on which side the material lies. Merge split
+  faces. Grid models have no exact holes and get only the general checks.
+- An expectation copied from the model instead of the brief proves nothing.
 
-Limits: a round boss and a hole are both cylinders, so material inside or outside
-must be tested. Split faces must be merged. `mesh` generators have no exact
-cylinders, so only the general measurements apply. An expectation copied from the
-model instead of the brief proves nothing.
+Why it matters: in a [published test](https://arxiv.org/abs/2611.10063), requiring
+measurements before "done" cut false claims from 14.1% to 3.2% of attempts.
 
-Tests: moved, missing and resized holes; a boss is not a hole; a split hole counts
-once; parameters that move a hole; an expectation that is wrong on purpose.
+## W-5: `cadcon compare`
 
-## IMP-7: text-to-cad as an optional companion tool
-
-`text-to-cad` uses the same geometry engine, so it is not a backend. `cadcon` would
-call its `cad` command on exported STEP and STL files:
-
-| Need | Command | Our wrapper |
-| --- | --- | --- |
-| Picture, section | `cad step snapshot`, `cad stl snapshot` | IMP-1 |
-| Overlap between pieces | `cad step interference` | IMP-3 |
-| Can it be printed, milled, bent? | `cad step dfm` | Later, if wanted |
-
-- Installed apart with `uv tool install`, at a pinned version, never imported.
-- Absent tool: `cadcon info` reports it, and dependent commands return `degraded`.
-- Called with `CAD_TELEMETRY=0`, since its usage reporting is on by default.
-- Results are recorded in the usual result files, with the `cad` version.
-- A picture or manufacturing check never replaces `verify`.
-
-First step: prove install, server start, snapshot and overlap check on native
-Windows. If that fails, use the numpy renderer and drop the rest. Smart App Control
-is not an obstacle: the maintainer's PC runs unsigned binaries.
-
-Agents need one clear rule for two tools, in `AGENTS.md`:
-
-| Task | Tool |
-| --- | --- |
-| Create or change a model, export, verify, publish | `cadcon`, always |
-| Look at a model, check overlaps or manufacturing | `cad`, through `cadcon` once wrapped |
-| A quick experiment outside any project | Either |
-
-A model has one source: its generator in the project. A trial made with `cad` becomes
-a project model only once it is a `build(params)` generator that passes `verify`.
-Files exported by `cad` are never published.
-
-## IMP-8: Same build123d version
-
-Update the lock file to build123d 0.13.0, the line `text-to-cad` requires.
-
-Evidence, Python 3.12 on Linux: both packages installed together without conflicts,
-the test suite passed as it did on 0.11.1, and `verify` passed 8 of 8 checks for the
-bracket and for the wing.
-
-- Models stay plain build123d, so either tool can run them and either can be dropped.
-- Keep `cad` out of our lock file, even as an extra. It requires build123d below 0.14,
-  which would then decide when `cad-context` may upgrade.
-- Before accepting: test on native Windows, and compare the animal puzzle and the
-  whale with their accepted versions, since the kernel moves from OpenCascade 7.9 to 8.0.
-
-## IMP-1: `cadcon render`
-
-```text
-cadcon render <generator> [-p key=value] [--view front|back|left|right|top|bottom|iso]
-                          [--section x=20] [--size 960] [--out-dir <path>]
-```
-
-- Writes `<artifact root>/<generator>.render.png`, a fixed path, replaced atomically.
-- Shows four labelled views and the overall size. One `--view` fills the picture.
-- `--section x=20` removes the material above x = 20 mm and shows the cut.
-- Works for `build123d` and `mesh` generators. 2D generators return a clear error,
-  since they already export SVG.
-- Leaves existing STEP, STL, GLB and 3MF files untouched.
-
-The picture comes from `cad` (IMP-7). The evidence below is for our own renderer,
-kept as the fallback.
-
-Evidence, with [render_spike.py](render_spike.py) and [render-spike.png](render-spike.png):
-
-| Mesh | Triangles | Four views, 960 px, excluding the build |
-| --- | --- | --- |
-| `bracket-build123d` | 2,052 | 0.7 s |
-| `wing-build123d` | 708 | 0.6 s |
-| Test sphere | 327,680 | 3.1 s |
-
-- The bracket's front silhouette measured 3,905.4 mm² against 3,899.5 mm² from
-  its parameters, so the renderer can be tested by number.
-- Scanning triangles row by row matters. Scanning their bounding boxes took 5.4 s
-  and 13.6 s on the two parts.
-- A `manifold3d` section of the bracket took 0.015 s and stayed watertight.
-
-Tests: silhouette area within 1%; background visible through the holes; an
-asymmetric part is not mirrored; near parts hide far parts; section bounds end at
-the plane; other artifacts keep their hashes; bad input gives exit code 1.
-
-## IMP-2: `cadcon compare`
-
-```text
-cadcon compare <generator> <reference.step> [-p key=value] [--tolerance 0.01]
-```
-
-- Reports volume and bounds of both, then the volume and position of material that
-  is missing from, or extra to, the reference.
-- Meant for rebuilding older models, as in the animal-puzzle migration.
-- Fails when the difference exceeds the tolerance.
-
-Evidence, using build123d solid subtraction in both directions:
+Subtract the model and a reference STEP from each other, in both directions, and
+report missing and extra material with its position.
 
 | Case | Missing | Extra | Time |
 | --- | --- | --- | --- |
 | Bracket against its own STEP | 0 | 0 | 0.02 s |
-| Holes of 9 mm instead of 8 mm | 320.4 mm³ | 0 | 0.03 s |
-| One hole moved, same volume and bounds | 301.6 mm³ | 301.6 mm³ | 0.01 s |
+| One hole moved | 301.6 mm³ | 301.6 mm³ | 0.01 s |
 | Wing against an identical wing | 0 | 0 | **40 s** |
 
-The wing shows the limit: curved surfaces that coincide are slow to subtract. The
-command needs a time limit and a mesh fallback, and must say which method it used.
+Curved faces that coincide are slow, so the command needs a time limit and a mesh
+fallback, and must say which method it used. W-6 uses it to compare both tools.
 
-Tests: the four cases above, a shifted reference, and an unreadable STEP file.
+## W-6: Side by side trial
 
-## IMP-3: Fit check between pieces
+**Same model, two tools.** Build each model through old `cadcon` and through `cad`.
+Models: bracket, wing, one animal-puzzle piece, and the NFC reader's belly and lid.
 
-Pieces are separate generators, so nothing checks that they fit together. A
-project would declare which pieces meet, where they sit and the gap required.
+| Compare | Pass |
+| --- | --- |
+| STEP from both, with W-5 | No difference beyond 1e-6 of the volume |
+| STL and 3MF, with the existing round-trip checks | Same checks pass on both |
+| STL, GLB, 3MF volume | Within 1% of the reference, as today |
+| Part colours in GLB | Same parts, same colours |
+| Rebuild after one edit | `cad` faster, never stale |
+| Prints | Slicer opens the 3MF without repair |
 
-Illustration only, since the format is open (OP-005):
+**Same brief, two agents.** Three briefs from real needs, three runs with each tool,
+in fresh sessions. Record expectations passed, false "done" claims, attempts, tokens
+and time. One brief is the NFC reader enclosure from `electro-context`. That repository
+supplies the brief and does not judge the result.
 
-```yaml
-fits:
-  - id: peg-in-bracket
-    parts: [bracket, {id: peg, at: [20, 30, 3]}]
-    min_gap: 0.15
-```
+**Live view.** The maintainer watches one real session and says whether it helped to
+catch a mistake earlier.
 
-Evidence, a peg in the bracket's 8 mm hole:
+Record everything in `test.md`, including results that favour old `cad-context`.
 
-| Peg | Overlap | Smallest gap | Time |
-| --- | --- | --- | --- |
-| 7.6 mm | 0 | 0.2 mm | 0.006 s |
-| 8.4 mm | 30.9 mm³ | 0 | 0.007 s |
+## W-7: Keep or retire
 
-`cad step interference` found the same overlap, 30.91 mm³. It reports overlaps, not
-a minimum gap, so the gap stays ours to measure.
-
-Touching faces and wanted press fits need a rule, so a fit may also declare an
-allowed overlap. Curved pieces may be as slow as in IMP-2.
-
-Tests: a clear fit, a clash, touching faces, and an allowed press fit.
-
-## IMP-4: Warm worker
-
-Already carried in `plans/open.md` as OP-204. Most of a rebuild is process start
-and the OCCT import. It gains value if agents render after every change. Measure
-the time saved across a real modelling session before accepting it.
-
-`text-to-cad` already has such a server, and it ran our unchanged builders. Do not
-build another before IMP-7 has been used. Its stale-result risk is in the survey.
-
-## IMP-5: Benchmarks
-
-`cad-context` is a workbench, not a model, so a score always describes a model and
-the workbench together. Compare the same model with and without each improvement.
-
-1. **Small own set.** 4 or 5 briefs with measured checks, several runs each, also
-   given to Claude 3D Builds. Record tokens, attempts, time and false "done" claims.
-   Run it before IMP-6 for a baseline.
-2. **CADGenBench.** The best outside fit: 81 tasks, any tool, one STEP file each.
-   Its baseline supports build123d. Try a few tasks before a full submission.
-3. **WatchYourSTEP.** Only after IMP-3, since it scores assemblies.
-
-BenchCAD is a weak fit: it asks for CadQuery programs, which the core does not
-support. Benchmark code and data stay outside this repository, and their licences
-must be checked first.
-
-## Ideas to add
-
-Space for the maintainer's further improvements. An idea moves to the table above
-once it has a problem, a proposal and a feasibility check.
-
-| Idea | Problem it solves | Feasibility |
+| Part | Now | Retire only if |
 | --- | --- | --- |
-| | | |
+| Catalog, publication, recovery, releases, gallery | Keep | Not planned |
+| `verify`, analytic references | Keep, extend with W-4 | Not planned |
+| Grid models | Keep | `cad`'s distance-field tool runs on Windows; today it has no Windows build |
+| 2D: SVG, DXF, JSON | Keep | A separate comparison is made |
+| STEP, STL, GLB, 3MF writers | Keep during the trial | `cad`'s files pass every check above |
+| Parameter workbench in the web app | Keep during the trial | The live page and `cad`'s parameters cover its use |
+| Airfoil page | Keep | The maintainer no longer uses it |
+| OpenSCAD path | Keep | No project uses it |
+
+Retire one part per commit, after its replacement has been used on a real project.
+Each removal must be possible to revert alone.
 
 ## Open points
 
-**OP-001 Renderer**
+**OP-003 Shape of the live page**
 
-- *`cad` snapshot:* maintained by others, sharp edges, sections and STL support. Needs
-  a second install and a background server.
-- *numpy renderer:* about 145 lines in the spike, no GPU or display. Needs Pillow declared as a
-  direct dependency. We maintain it.
-- *VTK off-screen:* faster and richer, but its modules took 564 MB, and it depends
-  on the machine's graphics setup.
-- *build123d line drawing:* no new dependency and exact edges, but no shading, and
-  no support for `mesh` generators.
-- *Browser screenshot of the web app:* same look as the viewer, but needs Node, a
-  browser and a running server.
+- *Own page fed by exports:* fits our projects and shows the agent's pictures and the
+  checks. We maintain one page.
+- *Only `cad`'s page:* nothing to build. No agent pictures, notes or check results.
+- *`cad`'s page inside ours:* refused by its security rules.
 
-**OP-002 Default picture**
+Start with `cad`'s page alone. Build ours only if the pictures and checks are missed.
 
-- *One sheet:* one image for the agent to read.
-- *One file per view:* more detail, more reads. `--view` covers this case.
+**OP-004 Where a model lives**
 
-**OP-003 Section cuts**
+- *Generator plus thin script:* works in both tools, easy to leave. Two files.
+- *Pure `cad` model:* simplest for `cad`, but ties every model to it.
 
-- *`manifold3d`:* already a core dependency, fast, needs a closed mesh.
-- *build123d cut:* exact, but not available for `mesh` generators.
+**OP-005 Where expectations live**
 
-**OP-004 Slow comparisons**
+- *`project.yaml`:* visible and reviewable. Positions that depend on parameters need a
+  rule, or apply to the default parameters only.
+- *Python function:* follows parameters, but may repeat the model's own mistake.
 
-- *Exact, then mesh after a time limit:* precise when possible, always finishes.
-- *Mesh only:* fast and uniform, but small differences drown in the mesh error.
-- *Exact only:* simplest, but can block for a long time.
+**OP-006 Slow comparisons**
 
-**OP-005 Where a fit is declared**
-
-- *`project.yaml`:* visible, versioned, no code. Limited to simple positions.
-- *A Python assembly module:* handles any position, but is a larger contract.
-- *Command options only:* smallest, but the check is easily forgotten.
-
-**OP-006 Effect on `verify`**
-
-- *Render:* none. `WORKFLOW.md` says "looks right" alone is never proof.
-- *Fits and expectations:* these are measurements, so `verify` can fail on them. The
-  alternative is a separate command, which keeps `verify` about one generator.
-
-**OP-007 Where expectations live**
-
-- *`project.yaml`:* visible beside the generator and easy to review. Positions that
-  depend on parameters need a rule, or apply to default parameters only.
-- *A Python function in the generator module:* follows parameters easily, but the
-  same code may then define both the model and its check.
-- *A separate test file:* the most independent, but easily forgotten.
-
-**OP-008 Relation to text-to-cad**
-
-- *Companion tool over files:* loose coupling, easy to remove, keeps environments apart.
-- *Backend:* wrong layer, since it would add the same engine again.
-- *Compete:* rebuilds what exists, with far fewer people.
-- *Author there, prove here:* least duplication, but a large migration. Reconsider
-  after real use on one project.
+- *Exact, then mesh after a limit:* precise when possible, always finishes.
+- *Mesh only:* uniform, but hides small differences.
 
 ## Phases
 
-1. IMP-5 own set, for a baseline.
-2. IMP-8, then IMP-6: `inspect`, then expectations in `verify`, then the `AGENTS.md` rule.
-3. IMP-2.
-4. IMP-7: Windows proof first, then IMP-1 through it. Keep pictures only if the trial
-   shows value.
-5. IMP-3 with its design checklist, once OP-005 and OP-006 are decided.
-6. IMP-4, only if a need remains.
+1. **Windows proof.** Install `cad`, take a picture, open the live page, remove `cad`.
+   Stop here if this fails.
+2. **W-1** on its own branch, checked on Windows with the puzzle and the whale.
+3. **W-4 and W-5**, so that the trial has a neutral judge.
+4. **W-2** for one real part, watched in `cad`'s own page.
+5. **W-6** trial. The maintainer decides what to retire.
+6. **W-3** own live page, if OP-003 is accepted after phase 4.
+7. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
+   updated in the same commit.
 
-Each phase updates `README.md`, `AGENTS.md` and the affected specifications, and
-is useful if the work stops there.
+## Risks
 
-## Dependencies and risks
-
-- **New dependency:** none in the core. IMP-7 is an optional external tool. The
-  fallback renderer would need Pillow.
-- **Agents trust the picture too much.** Guidance keeps `verify` mandatory.
-- **Small features vanish at 960 px.** `--view`, `--size` and `--section` help.
-- **Slow geometry.** Curved comparisons need the limit in OP-004. Test the renderer
-  on the NFC Whale at its final spacing (638,336 triangles).
-- **The plan grows too large.** Accept and close improvements one at a time.
-
-All measurements here come from Linux, Python 3.13, build123d 0.15.0 and 2 CPU
-cores. The repository pins Python 3.12, and native Windows was not tested.
+- **A young project.** `cad` is 0.x and changes often. Pin the version, and run the W-6
+  checks again before each upgrade.
+- **Stale models.** Covered by the test in W-2 and by `verify` in our own process.
+- **Watching replaces checking.** A live view looks convincing. Only `verify` accepts.
+- **Two ways to do one thing during the trial.** Keep it short, with the rule above.
+- **Windows.** All tests here ran on Linux. The maintainer's PC runs unsigned binaries,
+  so Smart App Control is not an obstacle.
 
 ## Exit criteria
 
-- Every improvement is implemented and proven, or explicitly dropped.
-- Its tests pass, with Pytest and Ruff clean, on native Windows.
-- Bracket and wing pictures are produced on native Windows, or IMP-1 is dropped.
-- For a copied bracket with one hole moved, `verify` fails on the declared
-  expectation and `compare` reports the difference. A trial records whether an agent
-  also finds it from the brief and the picture alone.
+- One real part has gone from brief to print release through the new loop, on Windows.
+- `verify` fails for the bracket with a moved hole, and passes for the correct one.
+- Every row of the W-7 table has a recorded decision with evidence.
+- Pytest, Ruff and the web app checks pass after each removal.
+- With `cad` uninstalled, `cadcon` can still verify and publish existing projects.
