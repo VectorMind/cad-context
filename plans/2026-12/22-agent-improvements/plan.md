@@ -9,8 +9,8 @@ dropped alone, and is implemented as its own phase. New ideas go to
 
 ## Problem
 
-An agent can build and measure a model with `cadcon`, but it cannot see it,
-compare it with a reference, or check that separate pieces fit together.
+An agent can build and measure a model with `cadcon`, but it cannot list its
+features, see it, compare it with a reference, or check that pieces fit together.
 
 The proof has a gap that measurements alone do not close. In a test, one base hole
 of the bracket was moved by 12 mm. Volume and bounds stayed identical
@@ -20,11 +20,12 @@ of the bracket was moved by 12 mm. Volume and bounds stayed identical
 
 | ID | Improvement | What it gives | Size | Feasibility | Status |
 | --- | --- | --- | --- | --- | --- |
+| IMP-6 | `cadcon inspect` and expectations | Measured holes and sizes, checked against the brief | Small | Listing holes tested, rest open | Proposed, first |
 | IMP-1 | `cadcon render` | A picture of the model the agent can open | Small | Tested, works | Proposed |
 | IMP-2 | `cadcon compare` | Missing and extra material against a reference STEP | Small | Tested, needs a time limit | Proposed |
 | IMP-3 | Fit check between pieces | Overlap volume and smallest gap | Medium | Geometry tested, declaration open | Proposed |
 | IMP-4 | Warm worker | Faster repeated builds | Medium | Known bottleneck, not tested here | Candidate |
-| IMP-5 | Benchmark on fixed briefs | Tokens, attempts and checks passed | Small | Not tested | Candidate |
+| IMP-5 | Benchmarks | An outside score, plus tokens and attempts | Small | Public benchmark accepts build123d | Candidate |
 
 | ID | Decision | Proposal | Confidence | Status |
 | --- | --- | --- | --- | --- |
@@ -33,12 +34,13 @@ of the bracket was moved by 12 mm. Volume and bounds stayed identical
 | OP-003 | Section cuts | `manifold3d` plane trim | High | Open |
 | OP-004 | Slow comparisons | Exact first, mesh comparison after a time limit | Medium | Open |
 | OP-005 | Where a fit is declared | In the project's `project.yaml` | Medium | Open |
-| OP-006 | Effect on `verify` | Render never. Declared fits: yes | Medium | Open |
+| OP-006 | Effect on `verify` | Render never. Declared fits and expectations: yes | Medium | Open |
+| OP-007 | Where expectations live | In `project.yaml`, beside the generator | Medium | Open |
 
 ## Goal
 
-After changing a model, an agent can see it, measure how it differs from a
-reference and check that its pieces fit, using documented `cadcon` commands on
+After changing a model, an agent can check it against the brief, see it, measure
+how it differs from a reference and check that its pieces fit, using documented `cadcon` commands on
 Windows and Linux, without a browser or GPU.
 
 ## Scope
@@ -53,6 +55,65 @@ Non-goals:
 - stress tests in the core: a large dependency whose results mislead without good
   loads and materials. Export STEP to a dedicated tool;
 - photorealism, animation, dimensioned drawings, or a second preview app.
+
+## What public benchmarks show
+
+Read on 2026-12-22, partly through summaries. Check details before relying on them.
+
+| Benchmark | Input and output | Scored by |
+| --- | --- | --- |
+| [BenchCAD](https://github.com/BenchCAD/BenchCAD-main) | Pictures or edits to CadQuery code | Overlap with a reference solid |
+| [CADGenBench](https://github.com/huggingface/cadgenbench) | Drawing or STEP edit to STEP, any tool | Validity, shape, interfaces, topology |
+| [CADTestBench](https://arxiv.org/abs/2605.07807) | Text to CadQuery | Executable tests of the brief |
+| [Silent failures](https://arxiv.org/abs/2611.10063) | Text to build123d | Measured checks, and whether "done" was true |
+| [WatchYourSTEP](https://arxiv.org/abs/2612.26367) | Text to a build123d assembly in STEP | 44 engineering checks |
+
+What this changes here:
+
+- **Measure before claiming.** Requiring measurements before "done" cut silent
+  failures from 14.1% to 3.2% of attempts. This is the reason for IMP-6.
+- **Tests written from the brief help.** They raised the pass rate by about 10
+  points over a plain agent loop on short briefs.
+- **Pictures may not help.** In CADTestBench, four-view renders did not improve
+  results and cost many tokens. IMP-1 must prove its value in a trial.
+- **A design checklist helps assemblies.** It raised one agent's design-rule pass
+  rate from 42% to 73%, while extra geometry tools barely helped. IMP-3 should
+  therefore come with a short checklist in `AGENTS.md`.
+
+## IMP-6: `cadcon inspect` and expectations
+
+```text
+cadcon inspect <generator> [-p key=value]
+```
+
+- Lists solids, validity, volume, bounds, centre of mass, and each cylindrical
+  face with its diameter, axis and position.
+- A generator may declare expectations taken from the brief, before modelling.
+  `verify` measures them and fails with expected and actual values.
+- `AGENTS.md` rule: do not report a model as finished until `verify` has run on
+  the current code, and state any requirement that was not checked.
+
+Illustration only, since the format is open (OP-007):
+
+```yaml
+expect:
+  solids: 1
+  bounds: [80, 60, 50]
+  holes:
+    - {diameter: 8, axis: z, at: [20, 39]}
+    - {diameter: 8, axis: z, at: [60, 39]}
+```
+
+Evidence: listing the bracket's four holes took under 0.001 s. With one hole moved
+by 12 mm it reported y = 27 instead of y = 39, while volume and bounds were equal.
+
+Limits: a round boss and a hole are both cylinders, so material inside or outside
+must be tested. Split faces must be merged. `mesh` generators have no exact
+cylinders, so only the general measurements apply. An expectation copied from the
+model instead of the brief proves nothing.
+
+Tests: moved, missing and resized holes; a boss is not a hole; a split hole counts
+once; parameters that move a hole; an expectation that is wrong on purpose.
 
 ## IMP-1: `cadcon render`
 
@@ -143,12 +204,21 @@ Already carried in `plans/open.md` as OP-204. Most of a rebuild is process start
 and the OCCT import. It gains value if agents render after every change. Measure
 the time saved across a real modelling session before accepting it.
 
-## IMP-5: Benchmark on fixed briefs
+## IMP-5: Benchmarks
 
-Give the same 4 or 5 briefs to an agent using `cad-context` and to Claude 3D
-Builds. Record tokens, attempts, time and measured checks passed, with several
-runs each. It shows where build123d costs an agent the most, and whether IMP-1 to
-IMP-3 help. Run it once before IMP-1 for a baseline.
+`cad-context` is a workbench, not a model, so a score always describes a model and
+the workbench together. Compare the same model with and without each improvement.
+
+1. **Small own set.** 4 or 5 briefs with measured checks, several runs each, also
+   given to Claude 3D Builds. Record tokens, attempts, time and false "done" claims.
+   Run it before IMP-6 for a baseline.
+2. **CADGenBench.** The best outside fit: 81 tasks, any tool, one STEP file each.
+   Its baseline supports build123d. Try a few tasks before a full submission.
+3. **WatchYourSTEP.** Only after IMP-3, since it scores assemblies.
+
+BenchCAD is a weak fit: it asks for CadQuery programs, which the core does not
+support. Benchmark code and data stay outside this repository, and their licences
+must be checked first.
 
 ## Ideas to add
 
@@ -197,16 +267,25 @@ once it has a problem, a proposal and a feasibility check.
 **OP-006 Effect on `verify`**
 
 - *Render:* none. `WORKFLOW.md` says "looks right" alone is never proof.
-- *Fits:* a declared fit is a measurement, so `verify` can fail on it. The
+- *Fits and expectations:* these are measurements, so `verify` can fail on them. The
   alternative is a separate command, which keeps `verify` about one generator.
+
+**OP-007 Where expectations live**
+
+- *`project.yaml`:* visible beside the generator and easy to review. Positions that
+  depend on parameters need a rule, or apply to default parameters only.
+- *A Python function in the generator module:* follows parameters easily, but the
+  same code may then define both the model and its check.
+- *A separate test file:* the most independent, but easily forgotten.
 
 ## Phases
 
-1. IMP-5 baseline, if accepted.
-2. IMP-1: sheet and views, then sections.
-3. IMP-2.
-4. IMP-3, once OP-005 and OP-006 are decided.
-5. IMP-4, if the measurements justify it.
+1. IMP-5 own set, for a baseline.
+2. IMP-6: `inspect`, then expectations in `verify`, then the `AGENTS.md` rule.
+3. IMP-1: sheet and views. Keep it, and add sections, only if the trial shows value.
+4. IMP-2.
+5. IMP-3 with its design checklist, once OP-005 and OP-006 are decided.
+6. IMP-4, if the measurements justify it.
 
 Each phase updates `README.md`, `AGENTS.md` and the affected specifications, and
 is useful if the work stops there.
@@ -228,5 +307,6 @@ cores. The repository pins Python 3.12, and native Windows was not tested.
 - Every improvement is implemented and proven, or explicitly dropped.
 - Its tests pass, with Pytest and Ruff clean, on native Windows.
 - Bracket and wing sheets render in under 2 s each, excluding the build.
-- Given a copied bracket with one hole moved, `verify` passes, an agent finds the
-  mistake from the brief and the picture, and `compare` reports it.
+- For a copied bracket with one hole moved, `verify` fails on the declared
+  expectation and `compare` reports the difference. A trial records whether an agent
+  also finds it from the brief and the picture alone.
