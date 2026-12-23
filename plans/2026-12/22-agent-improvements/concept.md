@@ -23,6 +23,22 @@ Agents start with cadcon to find the approved tool and project conventions for a
 
 Add a cadcon command only when it performs project-specific work. For example, taking a snapshot can use the tool's native command. Recording that snapshot as evidence for a specific project revision belongs to cadcon.
 
+## Workspace ownership and links
+
+| Workspace | Authoritative content |
+| --- | --- |
+| [cad-context](https://github.com/VectorMind/cad-context) | Shared tools, dependencies, reusable libraries, agent guidance and the web app |
+| [model-projects](https://github.com/VectorMind/model-projects) | Editable project sources, requirements, original inputs, generators, parameters and project-specific checks |
+| Google Drive | Published outputs, portfolios, photographs and named print releases |
+
+Intermediate builds and previews stay in the local cadcon cache. Drive recovery snapshots are backup copies. Edits belong in model-projects.
+
+Each workspace should lead to the other two. Use stable project IDs and portable references in shared files. Starting from either checkout, an agent should find the other checkout and the project's Drive destination. Starting from a published item, it should find the source project and the workbench instructions.
+
+Resolve local paths on each host. Reuse cadcon's root bindings in the Git-ignored `config/projects.local.yaml` and environment overrides. A host without local checkouts can follow repository and Drive links. Keep machine-specific paths out of shared references.
+
+The current catalog still points `airfoil-wing` and `reference-parts` at the `models` root with Drive candidates. Review those entries separately before any migration.
+
 ## Maintainer evaluation
 
 Keep alternative tools in design discussions, outside the agent instructions. A candidate enters the workflow only when the maintainer assigns it a distinct responsibility or replaces an existing tool.
@@ -33,6 +49,5 @@ Both projects use build123d and OpenCascade. In [cad v0.11.30](https://github.co
 
 ## Open questions
 
-1. Which sources and outputs belong in Git, Google Drive and local storage?
-2. How should the project web app lead into a live modelling session and back to a reviewed revision?
-3. How do we establish that the reviewed geometry is the geometry released for printing?
+1. How should the project web app lead into a live modelling session and back to a reviewed revision?
+2. How do we establish that the reviewed geometry is the geometry released for printing?
