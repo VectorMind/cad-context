@@ -5,7 +5,13 @@
 cadcon stays at the project level. A project can outlive a modelling tool and can use several tools at once.
 
 - **For the maintainer, one engineering environment.** Browse the full portfolio, inspect project details in the workbench, review revisions and find what was published or printed.
-- **For agents, one entry point.** cadcon supplies the brief, sources, conventions, acceptance criteria and the approved workflow for each task. Agents decide how to solve the engineering problem within that workflow.
+- **For agents, one entry point.** cadcon indexes the repository's concepts, project sources, approved tools and acceptance criteria. Agents choose how to solve the problem, in what order to work and when to iterate.
+
+## Documentation as a repository index
+
+Use ordinary linked documentation. Each entry explains a local concept, where it lives and how it relates to other parts of the project. Link to relevant code, examples and upstream references. Keep practical hints focused on local conventions, known limitations and lessons from real projects.
+
+Examples are optional. There are no agent skills or prescribed workflows. General CAD knowledge stays with the agent and the upstream documentation.
 
 For the NFC toy, the enclosure, organic shell and PCB reference belong to the same project even if they come from different tools. The project should say which revisions fit together.
 
@@ -13,7 +19,7 @@ For the NFC toy, the enclosure, organic shell and PCB reference belong to the sa
 
 The maintainer selects each tool, approves its version and manages its installation as a project dependency, external binary or system application. Agents never install or upgrade tools themselves.
 
-For each task and input type, cadcon gives the agent one approved route and the relevant documentation. Multiple tools can cooperate in a workflow. Where capabilities overlap, the maintainer decides which tool handles the operation before exposing it to agents.
+For each task and input type, cadcon gives the agent one approved route and the relevant documentation. Agents can combine several capabilities as needed. Where capabilities overlap, the maintainer decides which tool handles the operation before exposing it to agents.
 
 If the route is missing or its tool is unavailable, the agent reports the gap and continues independent work. It does not substitute another tool.
 
@@ -27,10 +33,12 @@ Add a cadcon command only when it performs project-specific work. For example, t
 
 cadcon owns the complete project verification specification and tracks coverage. The agent coordinates the work from the first user input through modelling, review and physical feedback. It can delegate individual checks to approved tools and use their results directly.
 
-1. **Capture inputs.** Bring relevant chat instructions, sketches, photos, measurements and other evidence into the project record. Preserve the source and units. Distinguish user statements and observations from agent estimates. Flag conflicting inputs or missing dimensions that affect a decision.
-2. **Define what to verify.** Translate the brief into criteria linked to the original inputs. Include visual intent and physical fit where relevant. Keep unresolved requirements visible even when no tool can check them.
-3. **Choose the checks.** The agent decides which checks each criterion needs and which approved tools apply. For each operation and input type, follow the single documented route. Arrange human review or a physical test when needed.
-4. **Record evidence.** Link each result to the criterion, method, revision and artifact tested. Report what passed, failed or remains unverified. Revisit affected checks when the user supplies new evidence or the design changes.
+The verification specification makes these questions answerable in any order.
+
+- **Inputs.** Which chat messages, sketches, photos and measurements inform the design? Which values are measured or estimated, in what units, and where do sources disagree?
+- **Criteria.** What does each input imply for dimensions, visual intent or physical fit? Which requirements remain unresolved?
+- **Checks.** Which approved capabilities, human observations or physical tests can establish each criterion?
+- **Evidence.** Which method, revision and artifact does each result cover? What passed, failed or remains unverified after the latest changes?
 
 Every check follows the same documentation structure across tools. Describe what it verifies, required inputs, how to run it, how to interpret the result, what evidence to retain and what the method cannot establish.
 
@@ -62,7 +70,7 @@ Each modelling tool owns its live session. The maintainer can watch and steer wo
 
 ## Maintainer evaluation
 
-Keep alternative tools in design discussions, outside the agent instructions. A candidate enters the workflow only when the maintainer assigns it a distinct responsibility or replaces an existing tool.
+Keep alternative tools in design discussions, outside the agent instructions. A candidate enters the tool index only when the maintainer assigns it a distinct responsibility or replaces an existing tool.
 
 ### Where cad adds value
 
