@@ -27,6 +27,7 @@ older model.
 | ID | Work | Result | Status |
 | --- | --- | --- | --- |
 | W-1 | Shared build123d version | Not needed: each tool keeps its own environment | Dropped |
+| W-8 | Discoverable guidance for agents | Any agent finds what `cad` can do, without MCP or a plugin | Documents and errors checked |
 | W-2 | `cad` as the modelling loop | Agents create, look and correct with `cad` | Tested on Linux |
 | W-3 | Live session page | The maintainer watches the agent model and sees its pictures | Building blocks tested |
 | W-4 | `cadcon inspect` and expectations | `verify` checks holes and sizes from the brief | Listing holes tested |
@@ -39,9 +40,10 @@ older model.
 | OP-001 | How `cad` is installed | `uv tool install`, pinned, outside our lock file | High | Accepted |
 | OP-002 | Custom renderer, overlap check, warm worker | Do not build | High | Accepted |
 | OP-003 | Live view for the maintainer | `cad`'s browser page first, then a page in our Astro app if needed | Medium | Open |
-| OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | Medium | Open |
+| OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | High | Open |
 | OP-005 | Where expectations live | `project.yaml`, beside the generator | Medium | Open |
 | OP-006 | Slow comparisons | Exact first, mesh after a time limit | Medium | Open |
+| OP-007 | How agents learn `cad` | Its own documents, pinned with the program, linked from `AGENTS.md` | High | Open |
 
 ## Goal
 
@@ -76,11 +78,60 @@ file does not need to match. After the trial, modelling either moves to `cad` or
 here, and we can then update freely. During the trial the two tools use different
 build123d versions, so check that first if a comparison shows a small difference.
 
+## W-8: Discoverable guidance for agents
+
+The interface is Python files and shell commands. An agent rarely writes JSON, and never
+the server's internal messages. MCP is not used: `cad` offers its MCP tools to the Codex
+app alone.
+
+| Layer | What the agent reads | When |
+| --- | --- | --- |
+| 1. Our rules | A short section in `AGENTS.md` | Always |
+| 2. How to model | `skills/cad/SKILL.md`, 15 KB, about 4,000 tokens | When modelling |
+| 3. One topic | A file in `skills/cad/references/`, 3 to 29 KB each | When the task needs it |
+| 4. Exact options | `cad --help`, `cad step snapshot --help` | Before a new command |
+| 5. Correction | The error message | After a mistake |
+
+Checked on 0.11.30:
+
+- Errors teach. `snap` gave "did you mean 'snapshot'?", and a wrong key in the JSON for a
+  section gave "display.clip has no offset; it takes at, axis, enabled, ...".
+- The few JSON inputs are optional: display settings, poses and stress studies. The study
+  file has its own reference with examples. No JSON Schema file was found.
+- The documents are not in the installed package. They are in the repository, and the
+  tag `v0.11.30` matches the program. Fetching only `skills/` took 0.5 s and 2 MB.
+
+Work:
+
+1. Pin one version in `config/artifacts.yaml`. `cadcon fetch cad-docs` puts `skills/` of
+   that tag in the ignored `.tools/text-to-cad/`. This needs a new source kind.
+2. Add a section to `AGENTS.md`, close to this:
+
+```md
+## Modelling with cad
+
+- Before modelling, read `.tools/text-to-cad/skills/cad/SKILL.md`. Open its references
+  only when the task needs them. If the folder is missing, run `cadcon fetch cad-docs`.
+- Run `cad server start` first. Use `cad <type> <operation> --help` for exact options.
+- Write model code in `build(params)`. The `cad` script only imports it, at the top of
+  the file, and returns its result.
+- After each run, look at a snapshot and measure what the brief asks for.
+- Exit code 0 is a pass. Any other code is not, including 3, "not checked".
+- Do not run `cad update`, `cad plugin install` or `uv tool install --force cad`, even
+  if the skill suggests it. The version is pinned.
+- `cad` creates. `cadcon verify` accepts. Say "finished" only after `verify` passes.
+- Never write a viewer link with its token to a file, log or commit.
+```
+
+3. Test it: a fresh agent with only this repository and a brief must build, look at and
+   verify a part without further help. Fix the section where it gets stuck.
+
 ## W-2: `cad` as the modelling loop
 
 - Keep the generator as plain build123d in `build(params)`. A small script imports it
   and returns the shape from a `@model` function. The bracket and wing ran this way
-  unchanged.
+  unchanged. `cad`'s own guide recommends the same split: a plain helper with arguments,
+  and a `@model` function without any.
 - Import the generator at the **top** of that script. Imported inside the model
   function, edits were ignored and the old shape returned without an error. A test
   must edit a generator and see the new volume.
@@ -242,12 +293,21 @@ Start with `cad`'s page alone. Build ours only if the pictures and checks are mi
 - *Exact, then mesh after a limit:* precise when possible, always finishes.
 - *Mesh only:* uniform, but hides small differences.
 
+**OP-007 How agents learn `cad`**
+
+- *Pinned documents linked from `AGENTS.md`:* works with any agent, matches the program,
+  affects this repository only. We maintain a short section and a fetch step.
+- *Their plugin:* nothing to maintain, but it is installed per app, can apply outside
+  this repository, and updates on its own.
+- *Only `--help`:* always correct, but lacks the modelling advice.
+- *MCP:* not available to most agents, and narrower than the command.
+
 ## Phases
 
 1. **Windows proof.** Install `cad`, take a picture, open the live page, remove `cad`.
    Stop here if this fails.
 2. **W-4 and W-5**, so that the trial has a neutral judge.
-3. **W-2** for one real part, watched in `cad`'s browser page.
+3. **W-8**, then **W-2** for one real part, watched in `cad`'s browser page.
 4. **W-6** trial. The maintainer decides what to retire.
 5. **W-3** Astro live page, if OP-003 is accepted after phase 3.
 6. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
@@ -269,4 +329,5 @@ Start with `cad`'s page alone. Build ours only if the pictures and checks are mi
 - `verify` fails for the bracket with a moved hole, and passes for the correct one.
 - Every row of the W-7 table has a recorded decision with evidence.
 - Pytest, Ruff and the web app checks pass after each removal.
+- A fresh agent completes a part using only the repository's guidance.
 - With `cad` uninstalled, `cadcon` can still verify and publish existing projects.
