@@ -23,6 +23,19 @@ Agents start with cadcon to find the approved tool and project conventions for a
 
 Add a cadcon command only when it performs project-specific work. For example, taking a snapshot can use the tool's native command. Recording that snapshot as evidence for a specific project revision belongs to cadcon.
 
+## From user input to verification
+
+cadcon owns the complete project verification specification and tracks coverage. The agent coordinates the work from the first user input through modelling, review and physical feedback. It can delegate individual checks to approved tools and use their results directly.
+
+1. **Capture inputs.** Bring relevant chat instructions, sketches, photos, measurements and other evidence into the project record. Preserve the source and units. Distinguish user statements and observations from agent estimates. Flag conflicting inputs or missing dimensions that affect a decision.
+2. **Define what to verify.** Translate the brief into criteria linked to the original inputs. Include visual intent and physical fit where relevant. Keep unresolved requirements visible even when no tool can check them.
+3. **Choose the checks.** The agent decides which checks each criterion needs and which approved tools apply. For each operation and input type, follow the single documented route. Arrange human review or a physical test when needed.
+4. **Record evidence.** Link each result to the criterion, method, revision and artifact tested. Report what passed, failed or remains unverified. Revisit affected checks when the user supplies new evidence or the design changes.
+
+Every check follows the same documentation structure across tools. Describe what it verifies, required inputs, how to run it, how to interpret the result, what evidence to retain and what the method cannot establish.
+
+For example, a photo can identify the connector that needs an opening. A caliper measurement supplies its width. The agent checks the opening against the required clearance in the model and records an actual plug insertion test separately.
+
 ## Workspace ownership and links
 
 | Workspace | Authoritative content |
