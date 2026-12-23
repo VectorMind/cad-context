@@ -17,6 +17,12 @@ For each task and input type, cadcon gives the agent one approved route and the 
 
 If the route is missing or its tool is unavailable, the agent reports the gap and continues independent work. It does not substitute another tool.
 
+### Unified discovery, native execution
+
+Agents start with cadcon to find the approved tool and project conventions for a task. They then use the tool's native CLI or API directly. This lets agents apply their existing knowledge and consult upstream examples, documentation and built-in help for the approved version.
+
+Add a cadcon command only when it performs project-specific work. For example, taking a snapshot can use the tool's native command. Recording that snapshot as evidence for a specific project revision belongs to cadcon.
+
 ## Maintainer evaluation
 
 Keep alternative tools in design discussions, outside the agent instructions. A candidate enters the workflow only when the maintainer assigns it a distinct responsibility or replaces an existing tool.
@@ -27,7 +33,6 @@ Both projects use build123d and OpenCascade. In [cad v0.11.30](https://github.co
 
 ## Open questions
 
-1. Should cadcon invoke the assigned tool itself or direct the agent to its native commands and documentation?
-2. Which sources and outputs belong in Git, Google Drive and local storage?
-3. How should the project web app lead into a live modelling session and back to a reviewed revision?
-4. How do we establish that the reviewed geometry is the geometry released for printing?
+1. Which sources and outputs belong in Git, Google Drive and local storage?
+2. How should the project web app lead into a live modelling session and back to a reviewed revision?
+3. How do we establish that the reviewed geometry is the geometry released for printing?
