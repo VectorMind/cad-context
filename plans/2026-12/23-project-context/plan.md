@@ -1,4 +1,4 @@
-# Project context and verification across CAD tools
+# Adopt text-to-cad through a project-level tool architecture
 
 23 December 2026 · Draft for review · Implementation on hold
 
@@ -6,13 +6,11 @@
 
 ## Problem
 
-A maintainer opens a print package on another machine. Can they tell which pieces belong together, what was checked, and where to resume editing? Can an agent answer the same questions from a photograph and a project name?
-
-The repository already builds geometry, checks exports, publishes previews and protects named releases. Those operations answer only part of the question. A valid 3MF can still be the wrong bear head for the body on the desk. A successful mesh check tells us little about whether the printed parts fit.
+Both cadcon and [text-to-cad](https://github.com/earthtojake/text-to-cad) can generate solid models. Giving an agent both paths without assigning ownership risks conflicting edits, duplicate builds and verification of a different part from the one reviewed.
 
 ## Resolution
 
-Make the project the starting point. Connect its inputs, editable sources, approved capabilities, results and physical observations across workspaces. Reuse the catalog, project manifests, proof scripts, publication records and web pages. Keep the agent free to decide how to investigate and iterate.
+Define the project and tool boundaries first. Then adopt text-to-cad (`cad`) for new mechanical solids and specialist inspection. cadcon remains responsible for project context, verification coverage, publication and the private workbench. The same boundaries let the maintainer add a future capability without expanding the agent's tool choices for existing tasks.
 
 | ID | Topic | Direction or proposal | Confidence | Status |
 | --- | --- | --- | --- | --- |
@@ -22,15 +20,17 @@ Make the project the starting point. Connect its inputs, editable sources, appro
 | OP-104 | Human interface | Private portfolio and workbench in cadcon. Live sessions belong to tools. Public selection belongs to HomeSmartMesh | High | Agreed |
 | OP-105 | Recording coverage | Small project-owned criteria file plus results from existing checks | Medium | Proposed |
 | OP-106 | Review and release | Associate review with a specific set of outputs and preserve the association through release | Medium | Proposed |
-| OP-107 | First external capability | Evaluate section images from existing geometry only if a real project exposes a gap | Medium | Optional, unapproved |
+| OP-107 | Adopt text-to-cad | Selected for new solid modelling and specialist inspection after architecture and technical qualification | High | Direction agreed, qualification pending |
 
 ## Goal and scope
 
-**First useful result.** Starting with a puzzle print package, find its matching pieces and source revision, see which checks apply to that set and identify any outstanding physical test. Starting with the editable project, find the same package. Repeat on a host with different paths.
+**Primary outcome.** An agent can model and revise a new enclosure lid in `cad`, inspect a section, check its mating geometry and hand the resulting files to cadcon for verification and a staged print package. The maintainer can trace the package to the reviewed revision. No second modelling implementation is needed.
+
+**Existing solid project.** Starting with a puzzle print package, find its matching pieces and source revision, see which checks apply to that set and identify any outstanding physical test. Starting with the editable project, find the same package. Repeat on a host with different paths.
 
 **Second example.** The NFC whale pairs an existing printed top with a newer grid-generated belly. Record the identity of the physical top, measurements and fit observations without requiring a solid model of the top. An unknown revision stays unknown.
 
-The shared work covers navigation, documentation, coverage, evidence and the two existing private views. Project-specific geometry and checks stay in the model repository. No tool migration, new modelling backend, agent skill, workflow engine, general constraint language, live viewer integration or automatic public posting is in scope. No existing project moves as part of this plan.
+The shared work covers navigation, documentation, coverage, evidence and the two existing private views. Project-specific geometry and checks stay in the model repository. No bulk project conversion, second geometry kernel, agent skill, workflow engine, general constraint language, live viewer integration or automatic public posting is in scope. No existing project moves as part of this plan.
 
 ## Decisions and open points
 
@@ -40,17 +40,43 @@ The shared work covers navigation, documentation, coverage, evidence and the two
 
 **OP-106 · What does a review cover?** A source revision identifies the design. A file digest identifies specific bytes. Neither alone can establish that a preview represents the selected print files. Propose a review record listing part IDs, resolved parameters, source identity, relevant input versions, output digests and evidence references. Show the actual print meshes together in their declared assembly placements for a fit review. Keep a cosmetic GLB review scoped to appearance. Compare staged release files with the reviewed set. A changed file loses that review association until checked again. Equivalent regenerated geometry may be demonstrated by a fresh check. Preserve historical releases.
 
-**OP-107 · Is a new tool justified?** An existing project view may answer the question with no new dependency. A maintainer-provisioned tool such as text-to-cad could provide a repeatable section image for a concealed feature. Test only if needed, on the same input with a known internal detail. Compare accuracy, time to usable evidence and setup burden. Keep the existing route if adequate. A new route needs explicit maintainer selection, version and supported inputs. No install or runtime fallback by agents. This decision does not block the rest of the plan.
+**OP-107 · Adoption boundary.** Using `cad` only for pictures would leave new modelling on the existing path. Converting every generator would couple existing projects to a new runtime. The agreed direction assigns new solids to `cad` and preserves declared existing generators. The maintainer selects the version and provisions it before qualification. The architecture can pass independently, but adoption remains incomplete until the tool passes.
+
+## Which tool owns the operation?
+
+These are the target routes after qualification. Resolve the operation against the individual model and its inputs, since a project can contain both a mechanical lid and an organic shell.
+
+| Operation and input | Assigned route |
+| --- | --- |
+| Create a new mechanical solid or edit a cad-authored model | Native `cad` script, run and export |
+| Edit or rebuild an existing cadcon solid generator | Its declared cadcon generator until an explicit maintainer migration |
+| Create or edit grid geometry or standalone 2D project geometry | Native cadcon grid or 2D path |
+| Inspect supported geometry during modelling, including sections, interference, motion or manufacturing checks | Native `cad` operations qualified for that input. Live sessions stay there |
+| Review project coverage, verify deliverables, publish or release | cadcon, using native tool results and project checks where appropriate |
+
+A project's existing declaration takes precedence for edits. An unrecognized source or unsupported operation is a reported gap. Agents can investigate the design freely within the assigned tools. They do not discover replacements, install, upgrade, silently switch tools or convert a project to get around a missing route.
 
 ## Implementation milestones
 
-### A. Make project context discoverable
+### A1. Define the architecture before integrating tools
+
+- Distinguish model ownership from operations on its outputs. Reuse generator declarations for existing models. For a native external model, define the minimum reference to its source entry point, parameters, output paths and revision. Keep provider-specific runtime state outside project identity.
+- Define how a maintainer adds or replaces a route. Document its distinct responsibility, supported inputs, approved version, provisioning, native usage, outputs, failure behavior and a repeatable qualification case. Resolve overlaps before activation. Test with a hypothetical second provider on paper. No plugin registry or automatic tool search is required.
 
 - Use the existing Markdown entry points to link project identity, source selection, build outputs, verification, publication and recovery. Each entry points to the relevant code or document and, where useful, a short example. Link native help for tool syntax.
 - Reconcile [agent interface](../../../specifications/agent-interface/spec.md) language requiring a cadcon command for every artifact with native specialist execution. Scope the [external binary rules](../../../specifications/external-binaries/spec.md) for managed downloads separately from approved system installations and Python dependencies. Align AGENTS.md and WORKFLOW.md, including the outdated project-local output location. Keep existing provisioning mechanisms for their intended use.
 - Document one route per supported operation and input type, availability, known limits and the outcome when unavailable. Separate maintainer setup from agent use. Keep tool comparisons out of the agent index.
 
 **Done when** an agent can start from either repository, find the correct project and native documentation and report an unavailable capability without installing or substituting anything.
+
+### A2. Qualify and adopt text-to-cad
+
+- On the maintainer's provisioned Windows host, check the selected CLI, server and modelling dependencies. Confirm that normal use requires no agent-triggered dependency installation. Document the native commands and version-matched references in the index.
+- Use a disposable lid and base fixture. Change a mounting feature in an imported helper and check the new location in the live model, section and exported geometry. Exercise interference with a known clash, a motion limit and a manufacturing check with a known defect. Record supported formats and limitations.
+- Keep the parametric source in a model-project fixture and export into a confined cache. Extend project verification to read the supplied artifacts and native evidence directly. Existing `verify` rebuilds a generator, so calling it on a separate implementation cannot establish the result of this trial. Reuse STEP and 3MF readers and keep the existing print checks.
+- Prove a minimal handoff before expanding the web or reporting work. Activate only qualified routes with maintainer approval. If a capability fails, record the gap and leave active routes unchanged for that scope.
+
+**Done when** an agent can revise and inspect the lid through native commands and cadcon can check the actual exports. A stale revision must be detected. No duplicate generator, wrapper CLI or live session integration is required.
 
 ### B. Connect the three workspaces
 
@@ -79,8 +105,8 @@ The shared work covers navigation, documentation, coverage, evidence and the two
 
 ## Dependencies, risks and completion
 
-A and B can proceed independently. C can start with disposable fixtures. D needs resolved project IDs and the evidence associations from B and C. Use temporary publication roots for tests. Changes to private projects, real releases and public publication are separate actions.
+A1 comes first. A2 and B then share its project boundaries. C uses A2's actual exports and existing project fixtures. D connects the results from A2, B and C. These dependencies govern implementation only. Agents decide their own modelling and verification sequence. Use temporary publication roots for tests. Changes to private projects, real releases and public publication are separate actions.
 
 The largest risks are duplicated project metadata, stale claims after edits and accidental disclosure. Prefer links to existing records, invalidate only dependent claims and test the publication boundary. If a criterion cannot be checked, keep it visible and explain why.
 
-Close when the [acceptance cases](test.md) have recorded outcomes, OP-105 and OP-106 have a maintainer decision, and OP-107 is either assigned or explicitly deferred. Update durable specifications, repository guidance and the plan index with the implemented behavior. Record any remaining physical questions without treating them as software failures.
+Close when the [acceptance cases](test.md) have recorded outcomes, OP-105 and OP-106 have a maintainer decision, and OP-107 has passed qualification with a new solid taken through staged release. Demonstrate that existing solids and grids still use their declared routes. Documentation alone cannot close adoption. Update durable specifications, repository guidance and the plan index with the implemented behavior. Record any remaining physical questions without treating them as software failures.
