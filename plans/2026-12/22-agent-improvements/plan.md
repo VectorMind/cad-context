@@ -1,7 +1,7 @@
 # Plan: Refactor cad-context Around cad
 
 Date: 2026-12-22
-Status: Direction agreed with the maintainer. Open points and phases need approval.
+Status: Strategy accepted by the maintainer on 2026-12-23. OP-006 is still open.
 Nothing is implemented.
 
 `cad` is the command of [text-to-cad](https://github.com/earthtojake/text-to-cad).
@@ -39,11 +39,11 @@ older model.
 | --- | --- | --- | --- | --- |
 | OP-001 | How `cad` is installed | `uv tool install`, pinned, outside our lock file | High | Accepted |
 | OP-002 | Custom renderer, overlap check, warm worker | Do not build | High | Accepted |
-| OP-003 | Live view for the maintainer | `cad`'s browser page first, then a page in our Astro app if needed | Medium | Open |
-| OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | High | Open |
-| OP-005 | Where expectations live | `project.yaml`, beside the generator | Medium | Open |
+| OP-003 | Live view for the maintainer | `cad`'s browser page first, then a page in our Astro app if needed | Medium | Accepted |
+| OP-004 | Where a model lives | `build(params)` generator plus a thin `cad` script | High | Accepted |
+| OP-005 | Where expectations live | `project.yaml`, beside the generator | Medium | Accepted |
 | OP-006 | Slow comparisons | Exact first, mesh after a time limit | Medium | Open |
-| OP-007 | How agents learn `cad` | Its own documents, pinned with the program, linked from `AGENTS.md` | High | Open |
+| OP-007 | How agents learn `cad` | Its own documents, pinned with the program, linked from `AGENTS.md` | High | Accepted |
 
 ## Goal
 
@@ -266,9 +266,12 @@ Record everything in `test.md`, including results that favour old `cad-context`.
 Retire one part per commit, after its replacement has been used on a real project.
 Each removal must be possible to revert alone.
 
-## Open points
+## Decisions and open points
 
-**OP-003 Shape of the live page**
+Accepted on 2026-12-23: OP-003, OP-004, OP-005 and OP-007. The options are kept as the
+record of what was considered.
+
+**OP-003 Live view for the maintainer** (accepted: `cad`'s browser page first)
 
 - *New page in our Astro app, fed by exports:* fits our projects and shows the agent's pictures and the
   checks. We maintain one page.
@@ -277,23 +280,23 @@ Each removal must be possible to revert alone.
 
 Start with `cad`'s page alone. Build ours only if the pictures and checks are missed.
 
-**OP-004 Where a model lives**
+**OP-004 Where a model lives** (accepted: generator plus thin script)
 
 - *Generator plus thin script:* works in both tools, easy to leave. Two files.
 - *Pure `cad` model:* simplest for `cad`, but ties every model to it.
 
-**OP-005 Where expectations live**
+**OP-005 Where expectations live** (accepted: `project.yaml`)
 
 - *`project.yaml`:* visible and reviewable. Positions that depend on parameters need a
   rule, or apply to the default parameters only.
 - *Python function:* follows parameters, but may repeat the model's own mistake.
 
-**OP-006 Slow comparisons**
+**OP-006 Slow comparisons** (open, decide in phase 2)
 
 - *Exact, then mesh after a limit:* precise when possible, always finishes.
 - *Mesh only:* uniform, but hides small differences.
 
-**OP-007 How agents learn `cad`**
+**OP-007 How agents learn `cad`** (accepted: pinned documents linked from `AGENTS.md`)
 
 - *Pinned documents linked from `AGENTS.md`:* works with any agent, matches the program,
   affects this repository only. We maintain a short section and a fetch step.
@@ -309,7 +312,8 @@ Start with `cad`'s page alone. Build ours only if the pictures and checks are mi
 2. **W-4 and W-5**, so that the trial has a neutral judge.
 3. **W-8**, then **W-2** for one real part, watched in `cad`'s browser page.
 4. **W-6** trial. The maintainer decides what to retire.
-5. **W-3** Astro live page, if OP-003 is accepted after phase 3.
+5. **W-3** Astro live page, only if the maintainer misses the agent's pictures or the
+   check results after phase 3.
 6. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
    updated in the same commit.
 
