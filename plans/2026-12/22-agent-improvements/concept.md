@@ -4,7 +4,7 @@
 
 cadcon stays at the project level. A project can outlive a modelling tool and can use several tools at once.
 
-- **For the maintainer, one engineering environment.** Open a project, follow work in progress, review a revision and find what was published or printed. A specialist viewer can open separately without losing the project context.
+- **For the maintainer, one engineering environment.** Browse the full portfolio, inspect project details in the workbench, review revisions and find what was published or printed.
 - **For agents, one entry point.** cadcon supplies the brief, sources, conventions, acceptance criteria and the approved workflow for each task. Agents decide how to solve the engineering problem within that workflow.
 
 For the NFC toy, the enclosure, organic shell and PCB reference belong to the same project even if they come from different tools. The project should say which revisions fit together.
@@ -39,6 +39,14 @@ Resolve local paths on each host. Reuse cadcon's root bindings in the Git-ignore
 
 The current catalog still points `airfoil-wing` and `reference-parts` at the `models` root with Drive candidates. Review those entries separately before any migration.
 
+## Portfolio, workbench and live sessions
+
+The cadcon web app covers the full project collection, including work that stays private. Its portfolio brings together project summaries, images and downloads. Its workbench exposes the engineering details behind each project, including models, parameters, measurements and revisions.
+
+[HomeSmartMesh](https://github.com/HomeSmartMesh/homesmartmesh.github.io) presents selected projects to the public. The maintainer chooses what to feature and how much detail to share. Publishing project outputs to Google Drive does not publish them on HomeSmartMesh.
+
+Each modelling tool owns its live session. The maintainer can watch and steer work directly in that tool. The cadcon web app operates independently of live sessions.
+
 ## Maintainer evaluation
 
 Keep alternative tools in design discussions, outside the agent instructions. A candidate enters the workflow only when the maintainer assigns it a distinct responsibility or replaces an existing tool.
@@ -47,7 +55,6 @@ Keep alternative tools in design discussions, outside the agent instructions. A 
 
 Both projects use build123d and OpenCascade. In [cad v0.11.30](https://github.com/earthtojake/text-to-cad/tree/v0.11.30), the [browser viewer and snapshot renderer](https://github.com/earthtojake/text-to-cad/blob/v0.11.30/packages/cad/src/cad_server/engine/docs/viewer-and-snapshot.md) use Three.js and OCCT respectively. The integration connects cached rebuilds, a live document, geometric references, sections, measurements and checks. A simple renderer covers only the picture.
 
-## Open questions
+## Open question
 
-1. How should the project web app lead into a live modelling session and back to a reviewed revision?
-2. How do we establish that the reviewed geometry is the geometry released for printing?
+How do we establish that the reviewed geometry is the geometry released for printing?
