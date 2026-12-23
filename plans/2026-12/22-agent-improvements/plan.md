@@ -75,7 +75,8 @@ Planned text for `AGENTS.md`, kept here until execution starts:
 | The agent wants to | Use |
 | --- | --- |
 | Write down what the brief requires | `project.yaml` |
-| Create or change a model | `cad run` |
+| Create or change a solid model | `cad run` |
+| Create or change a grid model, such as the whale | `cadcon generate` |
 | Look, measure, check overlaps | `cad` |
 | Decide whether it is finished | `cadcon verify` |
 | Publish or prepare a print | `cadcon project` |
@@ -85,8 +86,8 @@ Planned text for `AGENTS.md`, kept here until execution starts:
    `cad`.
 3. **One judge.** A picture or a passing `cad` check never means finished. Only
    `cadcon verify` on the current code does.
-4. **During the comparison,** `cadcon generate` is for existing projects and for the
-   comparison itself. New models start in `cad`.
+4. **During the comparison,** `cadcon generate` is for existing projects, for grid models
+   and for the comparison itself. New solid models start in `cad`.
 
 ## W-1: Shared build123d version (dropped)
 
@@ -245,100 +246,101 @@ fallback, and must say which method it used. W-6 uses it to compare both tools.
 
 ## W-6: Comparison strategy
 
-The comparison answers one question at a time. Each round must pass before the next one
-starts, so a failure costs little.
+Three short steps, only the critical questions. Each must pass before the next starts.
 
-| Round | Question | Agent sessions |
+| Step | Question | Cost |
 | --- | --- | --- |
-| 0. Judge | Can we trust the measurements? | 0 |
-| 1. Same model | Does `cad` give the same part and equally good files? | 0 |
-| 2. Same brief | Does an agent work better with it? | 2 as a pilot, then 16 |
-| 3. Real part | Does it hold up in real use? | 1 real project |
+| A. Same model | Is the shape right, and never an old one? | One session, no modelling agent |
+| B. Same brief | Does an agent work better with it? | 6 runs, 10 minutes at most each |
+| C. Real part | Does it hold up in real use? | One part that is needed anyway |
 
-**The two sides**
+**Old side:** `cad-context` at commit `ead3f12`. **New side:** `cad` 0.11.30 with the
+guidance of W-8, accepted by `cadcon`. Both run on the maintainer's Windows PC, and
+versions do not change during the comparison.
 
-- **Old:** `cad-context` at commit `ead3f12`, with its `AGENTS.md` of that date.
-- **New:** `cad` 0.11.30 with the guidance of W-8, accepted by `cadcon`.
+### Step A: Same model
 
-Both run on the maintainer's Windows PC. Versions do not change during the comparison.
-
-### Round 0: Test the judge
-
-`cadcon inspect` and `compare` read STEP files, so they treat both sides alike. Before
-use, they must pass the correct bracket and reject three wrong ones: a moved hole, a 9 mm
-hole and a missing hole. An independent slicer checks the print files.
-
-### Round 1: Same model, no agent
-
-Build the same source with both sides: bracket, wing, one animal-puzzle piece, and the
-NFC reader's belly and lid. Grid models such as the whale are left out and stay with
-`cad-context`.
+First test the judge: `inspect` and `compare` must pass the correct bracket and reject one
+with a moved hole and one with a 9 mm hole. Then build the bracket, one animal-puzzle
+piece and the NFC reader's lid from the same source with both sides.
 
 | Check | Pass |
 | --- | --- |
-| Shape, STEP against STEP | Difference below 0.001% of the volume, or explained |
-| STL and 3MF | Closed, within 1% of the reference volume, and open in the slicer without repair |
-| GLB | Same parts and colours |
-| Edit one size, rebuild five times | Always the new shape, never the old one |
-| Time from edit to visible result | Recorded for both |
+| STEP against STEP | Difference below 0.001% of the volume, or explained |
+| 3MF | Closed, and opens in the slicer without repair |
+| Edit one size, rebuild five times | Always the new shape |
 
-The two sides use different build123d versions. Check that first if a small difference
+The sides use different build123d versions. Check that first if a small difference
 appears.
 
-### Round 2: Same brief, fresh agents
+### Step B: Same brief
 
-Three briefs, from easy to real:
+One brief: a small box with a screwed lid. It has exact outer sizes, four holes that must
+line up, and a stated gap between lid and box. It tests size, position and fit at once.
 
-1. a simple bracket with exact holes;
-2. a box with a lid that must fit, with a stated gap;
-3. an enclosure for the NFC reader board, from `electro-context`.
+- Three runs per side, alternating, each in a new session and an empty folder.
+- Same agent, model, settings and brief, with the same sentence: measure before saying it
+  is finished.
+- Stop at 10 minutes. Whatever STEP file exists then is judged; none counts as not
+  correct.
+- The expected measurements are approved before the first run and never shown to the agent.
+- Prepare everything first: `cad` installed, its first download done, its server running.
 
-Rules for a fair test:
+Record: correct or not, false "finished" claims, minutes, tokens.
 
-- same agent, model and settings on both sides, and a new session and empty folder for
-  each run;
-- both get the same brief and the same sentence: measure before saying it is finished;
-- the expected measurements are written and approved before the first run, and are never
-  shown to the agent;
-- the maintainer does not help. A run ends when the agent says it is finished, or after
-  60 minutes;
-- alternate the sides, so that neither always goes first.
-
-Start with a pilot: brief 1, once per side. Correct the briefs and the judge if needed,
-and discard the pilot. Then run each brief three times per side, 18 runs. Stop after
-brief 1 if one side cannot complete it at all.
-
-Record for each run:
-
-| Measure | Meaning |
-| --- | --- |
-| Correct | All expected measurements pass |
-| False "finished" | The agent said finished, but a measurement fails |
-| Minutes and tokens | Cost of the run |
-| Attempts | Builds before the agent stopped |
-
-### Round 3: One real part
+### Step C: One real part
 
 Model one needed part with the new loop while watching the live page, then verify,
-publish and print it. The maintainer notes whether watching helped to catch a mistake,
-what was annoying, and whether the print fits.
+publish and print it. The maintainer notes whether watching helped and whether it fits.
 
 ### How the result decides
 
 | Result | Decision |
 | --- | --- |
-| Wrong or old shape, or it does not run on Windows | Stop. Keep `cad-context`, use `cad` at most for pictures |
-| Round 1 passes, `cad` clearly less correct in round 2 | Keep modelling in `cad-context`, use `cad` to look and check |
-| Equally correct | Choose `cad` if it costs less time or tokens, or if watching helped. Otherwise change nothing |
-| `cad` clearly more correct | Choose `cad` for new models |
+| Step A fails, or `cad` does not run on Windows | Stop. Keep `cad-context`, use `cad` at most for pictures |
+| `cad` has at least 2 fewer correct runs of 3 | Keep modelling in `cad-context`, use `cad` to look and check |
+| Same, or 1 run apart | Go to step C and let real use decide |
+| `cad` has at least 2 more correct runs of 3 | Go to step C, expecting to choose `cad` |
 
-- "Clearly" means at least 3 of the 9 runs per side. A smaller gap may be chance and
-  counts as equal.
-- More false "finished" claims with `cad` block its choice until the guidance is fixed
-  and the brief is run again.
+- Three runs show only large differences. If the result is unclear and matters, add three
+  runs per side with the same brief.
+- If `cad` makes more false "finished" claims, fix the guidance and repeat step B first.
 - Choosing `cad` for new models retires nothing by itself. Each part follows W-7.
 
 Record all runs in `test.md`, including results that favour `cad-context`.
+
+## Grid models after the plan
+
+Grid models such as the NFC whale stay in `cad-context` for good. `cad`'s own
+distance-field tool has no Windows build, and `@model` needs a build123d shape, which a
+grid mesh is not. `cadcon` therefore remains a modelling tool for grids only.
+
+| Step | Command |
+| --- | --- |
+| Build | `cadcon --project nfc-whale generate whale-belly` |
+| Watch live | `cad viewer <path to whale-belly.stl>` |
+| Picture for the agent | `cad stl snapshot <file> out.png` |
+| Print check | `cad stl dfm <file> --process printing --technology fdm` |
+| Accept | `cadcon --project nfc-whale verify whale-belly` |
+| Publish, release | `cadcon project publish`, `cadcon project release` |
+
+Tested on Linux with a free-form mesh of 81,920 triangles: the open page followed the
+rewritten STL file after 2 s, and the print check ran. On a mesh `cad` cannot measure
+holes, list faces or check overlaps, and there is no STEP file.
+
+Addition to the task table for agents: **smooth or organic shape on a grid: `cadcon
+generate`. Everything else: `cad run`.**
+
+### `cadcon` when the plan is complete
+
+| Group | Commands |
+| --- | --- |
+| Accept | `verify`, `inspect` (new), `compare` (new) |
+| Projects | `project ...`, `generators`, `schema`, `paths` |
+| Build | `generate`: grid and 2D models. Solids too, unless step A lets their writers retire |
+| Setup | `info`, `fetch`, `clean` |
+| Web app | `web`: gallery and downloads |
+| May go | `demo` |
 
 ## W-7: Keep or retire
 
@@ -346,9 +348,9 @@ Record all runs in `test.md`, including results that favour `cad-context`.
 | --- | --- | --- |
 | Catalog, publication, recovery, releases, gallery | Keep | Not planned |
 | `verify`, analytic references | Keep, extend with W-4 | Not planned |
-| Grid models | Keep | `cad`'s distance-field tool runs on Windows; today it has no Windows build |
+| Grid models, `generate` for them | Keep | Not planned |
 | 2D: SVG, DXF, JSON | Keep | A separate comparison is made |
-| STEP, STL, GLB, 3MF writers | Keep during the trial | `cad`'s files pass every check of round 1 |
+| STEP, STL, GLB, 3MF writers | Keep during the trial | `cad`'s files pass every check of step A |
 | Parameter workbench in the web app | Keep during the trial | The live page and `cad`'s parameters cover its use |
 | Airfoil page | Keep | The maintainer no longer uses it |
 | OpenSCAD path | Keep | No project uses it |
@@ -401,11 +403,11 @@ The phases below start only after the maintainer lifts the hold.
 
 1. **Windows proof.** Install `cad`, take a picture, open the live page, remove `cad`.
    Stop here if this fails.
-2. **W-4 and W-5**, then rounds 0 and 1 of the comparison.
+2. **W-4 and W-5**, then step A of the comparison.
 3. **W-8** and **W-2**, so that agents can use `cad`.
-4. **W-6** rounds 2 and 3. The maintainer decides what to retire.
+4. **W-6** steps B and C. The maintainer decides what to retire.
 5. **W-3** Astro live page, only if the maintainer misses the agent's pictures or the
-   check results after round 3.
+   check results after step C.
 6. **W-7**, one part at a time, with specifications, `README.md` and `AGENTS.md`
    updated in the same commit.
 
