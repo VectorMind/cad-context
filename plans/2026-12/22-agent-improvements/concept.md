@@ -33,6 +33,8 @@ Add a cadcon command only when it performs project-specific work. For example, t
 
 cadcon owns the complete project verification specification and tracks coverage. The agent coordinates the work from the first user input through modelling, review and physical feedback. It can delegate individual checks to approved tools and use their results directly.
 
+Planning and implementation determine the specific checks and how to verify that released geometry matches the reviewed revision.
+
 The verification specification makes these questions answerable in any order.
 
 - **Inputs.** Which chat messages, sketches, photos and measurements inform the design? Which values are measured or estimated, in what units, and where do sources disagree?
@@ -46,13 +48,13 @@ For example, a photo can identify the connector that needs an opening. A caliper
 
 ## Workspace ownership and links
 
-| Workspace | Authoritative content |
+| Workspace | What belongs here |
 | --- | --- |
 | [cad-context](https://github.com/VectorMind/cad-context) | Shared tools, dependencies, reusable libraries, agent guidance and the web app |
-| [model-projects](https://github.com/VectorMind/model-projects) | Editable project sources, requirements, original inputs, generators, parameters and project-specific checks |
-| Google Drive | Published outputs, portfolios, photographs and named print releases |
+| [model-projects](https://github.com/VectorMind/model-projects) | Git-versioned parametric sources, requirements, original inputs, generators, parameters and project-specific checks |
+| Google Drive | Published final geometry, portfolios, photographs and named print releases |
 
-Intermediate builds and previews stay in the local cadcon cache. Drive recovery snapshots are backup copies. Edits belong in model-projects.
+The local cadcon cache holds intermediate builds, previews and final geometry. Publishing copies final geometry to Google Drive. Source and geometry serve different purposes and can coexist without designating a single authoritative artifact. Drive recovery snapshots are backup copies. Edits belong in model-projects.
 
 Each workspace should lead to the other two. Use stable project IDs and portable references in shared files. Starting from either checkout, an agent should find the other checkout and the project's Drive destination. Starting from a published item, it should find the source project and the workbench instructions.
 
@@ -75,7 +77,3 @@ Keep alternative tools in design discussions, outside the agent instructions. A 
 ### Where cad adds value
 
 Both projects use build123d and OpenCascade. In [cad v0.11.30](https://github.com/earthtojake/text-to-cad/tree/v0.11.30), the [browser viewer and snapshot renderer](https://github.com/earthtojake/text-to-cad/blob/v0.11.30/packages/cad/src/cad_server/engine/docs/viewer-and-snapshot.md) use Three.js and OCCT respectively. The integration connects cached rebuilds, a live document, geometric references, sections, measurements and checks. A simple renderer covers only the picture.
-
-## Open question
-
-How do we establish that the reviewed geometry is the geometry released for printing?
