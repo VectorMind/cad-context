@@ -4,7 +4,7 @@ Plan packets with work still outstanding. See each folder for details.
 
 | Plan | Date | Summary | Status |
 | --- | --- | --- | --- |
-| [Refactor cad-context Around cad](./2026-12/22-agent-improvements/plan.md) | 2026-12-22 | `cad` creates and shows, `cadcon` accepts and publishes. Live session page, checks against the brief, and a trial before anything is retired. | Strategy accepted, Windows proof is next |
+| [Refactor cad-context Around cad](./2026-12/22-agent-improvements/plan.md) | 2026-12-22 | `cad` creates and shows, `cadcon` accepts and publishes. Live session page, checks against the brief, and a trial before anything is retired. | Strategy accepted, execution on hold |
 
 Carried forward as a future candidate rather than as an open packet: the
 OP-204 escalation from a per-request `cadcon` subprocess to a warm worker.
