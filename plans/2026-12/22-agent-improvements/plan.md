@@ -160,7 +160,7 @@ or write a note there, then copy it as a prompt for the agent.
 
 ![The same open page before and after the agent changed the hole](live-view.png)
 
-**To add: `/live/<generator>` in the Astro app.**
+**Later, only if needed: `/live/<generator>` in the Astro app.**
 
 - the current model, in the existing three.js viewer, reloaded after each run;
 - a time line of the pictures the agent looked at, each with its short note;
